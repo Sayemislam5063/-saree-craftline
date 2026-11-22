@@ -8,21 +8,29 @@ export const metadata: Metadata = {
   description:
     "Saree Craftline - সুন্দর ও মানসম্মত শাড়ির অনলাইন শপ",
   applicationName: "Saree Craftline Admin",
+  // ✨ PWA এর জন্য ম্যানিফেস্ট ফাইল যুক্ত করা হলো
+  manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Craftline Admin",
   },
   icons: {
-    icon: [{ url: "/pwa/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/pwa/icon-192.png", sizes: "192x192", type: "image/png" }],
+    // ✨ ১৯২ এবং ৫১২ সাইজের আইকন যুক্ত করা হলো
+    icon: [
+      { url: "/pwa/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/pwa/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/pwa/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#64172f",
+  themeColor: "#64172f", // অ্যাপের টপবারের কালার
 };
 
 export default function RootLayout({

@@ -1,37 +1,25 @@
-import type { MetadataRoute } from "next";
+import { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    id: "/admin",
-    name: "Saree Craftline Admin",
-    short_name: "Craftline Admin",
-    description: "Saree Craftline admin panel",
-    start_url: "/admin",
-    scope: "/",
-    display: "standalone",
-    display_override: ["standalone", "minimal-ui"],
-    orientation: "portrait-primary",
-    background_color: "#ffffff",
-    theme_color: "#64172f",
+    name: 'Saree Craftline Admin',
+    short_name: 'SC Admin',
+    description: 'Admin Panel for Saree Craftline',
+    start_url: '/admin', // অ্যাপ ওপেন হলে সরাসরি অ্যাডমিনে যাবে
+    display: 'standalone', // এটি ব্রাউজার বার হাইড করে অ্যাপের মতো দেখাবে
+    background_color: '#f6f4f7',
+    theme_color: '#64172f', // আপনার অ্যাডমিন প্যানেলের মেইন কালার
     icons: [
       {
-        src: "/pwa/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "any",
+        src: '/icon-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
       },
       {
-        src: "/pwa/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/pwa/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
+        src: '/icon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
       },
     ],
-  };
+  }
 }
