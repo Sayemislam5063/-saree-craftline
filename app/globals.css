@@ -169,7 +169,8 @@ input:focus, select:focus, textarea:focus { border-color: #7c314c !important; bo
   .product-card-action:hover, .view-all-btn:hover { transform: translateY(-1px); }
 }
 
-.product-title {
-  text-decoration: none;
-  color: inherit; /* লেখার কালার ঠিক রাখার জন্য */
+a {
+  text-decoration: none !important;
+  border-bottom: none !important; /* যদি বর্ডার দিয়েও দাগ দেওয়া থাকে */
+  color: inherit;
 }
