@@ -22,29 +22,18 @@ export default function CategorySection({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
-  const [itemsPerView, setItemsPerView] = useState(4);
 
-  // ✨ ২. স্ক্রিন সাইজ অনুযায়ী পিসিতে ৪টি এবং মোবাইলে ২টি কলাম (মোট ৪টি কার্ড) দেখাবে
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth <= 768) {
-        setItemsPerView(2); // মোবাইলে ২টি কার্ড পাশাপাশি
-      } else {
-        setItemsPerView(4); // পিসিতে ৪টি কার্ড পাশাপাশি
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  // ✨ ২. ৪টি করে প্রোডাক্টের গ্রুপ (Chunk) তৈরি করা
+  const CHUNK_SIZE = 4;
+  const chunks: Product[][] = [];
+  for (let i = 0; i < categoryProducts.length; i += CHUNK_SIZE) {
+    chunks.push(categoryProducts.slice(i, i + CHUNK_SIZE));
+  }
 
-  // স্লাইড হওয়ার জন্য কতগুলো প্রোডাক্ট প্রয়োজন
-  const shouldSlide = categoryProducts.length > itemsPerView;
+  const shouldSlide = chunks.length > 1;
 
-  // ইনফিনিট লুপের জন্য কার্ড ক্লোন করা
-  const displayProducts = shouldSlide
-    ? [...categoryProducts, ...categoryProducts.slice(0, itemsPerView)]
-    : categoryProducts;
+  // ইনফিনিট লুপের জন্য প্রথম গ্রুপটি ক্লোন করা
+  const displayChunks = shouldSlide ? [...chunks, chunks[0]] : chunks;
 
   // ✨ ৩. প্রতি ৬ সেকেন্ড (৬০০০ মিলি সেকেন্ড) পর পর স্লাইড হবে
   useEffect(() => {
@@ -62,7 +51,7 @@ export default function CategorySection({
   useEffect(() => {
     if (!shouldSlide) return;
 
-    if (currentIndex >= categoryProducts.length) {
+    if (currentIndex >= chunks.length) {
       const timeout = setTimeout(() => {
         setIsTransitioning(false);
         setCurrentIndex(0);
@@ -70,7 +59,7 @@ export default function CategorySection({
 
       return () => clearTimeout(timeout);
     }
-  }, [currentIndex, categoryProducts.length, shouldSlide]);
+  }, [currentIndex, chunks.length, shouldSlide]);
 
   // ট্রানজিশন রিসেট হওয়ার পর আবার চালু করা
   useEffect(() => {
@@ -146,17 +135,15 @@ export default function CategorySection({
         <div
           className="slider-track"
           style={{
-            transform: `translateX(-${currentIndex * (100 / itemsPerView)}%)`,
+            transform: `translateX(-${currentIndex * 100}%)`,
             transition: isTransitioning ? "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none",
           }}
         >
-          {displayProducts.map((product, index) => (
-            <div
-              className="slide-item"
-              style={{ flex: `0 0 ${100 / itemsPerView}%` }}
-              key={`${product.id}-${index}`}
-            >
-              <ProductGrid products={[product]} />
+          {displayChunks.map((chunk, index) => (
+            <div className="slide-item" key={index}>
+              {/* এখানে ProductGrid-কে ৪টি প্রোডাক্টের একটি অ্যারে দেওয়া হচ্ছে, 
+                  ফলে আপনার আসল ডিজাইন একদম আগের মতোই থাকবে (পিসিতে ৪টি, মোবাইলে ২x২) */}
+              <ProductGrid products={chunk} />
             </div>
           ))}
         </div>
@@ -315,7 +302,6 @@ export default function CategorySection({
         .slider-viewport {
           overflow: hidden;
           width: 100%;
-          margin: 0 -8px;
           padding: 10px 0;
         }
 
@@ -324,8 +310,11 @@ export default function CategorySection({
           width: 100%;
         }
 
+        /* ✨ প্রতিটি স্লাইড পুরো ১০০% জায়গা নিবে, যাতে ProductGrid ঠিকমতো জায়গা পায় */
         .slide-item {
-          padding: 0 8px;
+          flex: 0 0 100%;
+          width: 100%;
+          min-width: 0;
           box-sizing: border-box;
         }
 
@@ -372,20 +361,6 @@ export default function CategorySection({
           .connecting-line::before {
             width: 5px;
             height: 5px;
-          }
-
-          /* মোবাইলে ২x২ গ্রিড (৪টি কার্ড) */
-          .slider-track {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            grid-auto-flow: column;
-            grid-template-rows: repeat(2, auto);
-            gap: 12px; /* কার্ডের মাঝে গ্যাপ */
-          }
-
-          .slide-item {
-            width: 100%;
-            padding: 0;
           }
         }
       `}</style>
