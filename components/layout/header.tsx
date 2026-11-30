@@ -79,7 +79,7 @@ export default function Header() {
       <header className={`header ${isHeaderHidden ? "is-hidden" : ""}`}>
         <div className="container header-inner">
 
-          {/* ============ LOGO (এখন হোভার অ্যানিমেশনসহ) ============ */}
+          {/* ============ LOGO ============ */}
           <Link
             href="/"
             onMouseEnter={() => setHovered("logo")}
@@ -146,7 +146,7 @@ export default function Header() {
             </div>
           </Link>
 
-          {/* ============ NEW SEARCH BAR ============ */}
+          {/* ============ SEARCH BAR ============ */}
           <form className="search-bar-container" onSubmit={handleSearch}>
             <input
               type="text"
@@ -269,7 +269,7 @@ export default function Header() {
         .container { width: min(1240px, calc(100% - 32px)); margin: 0 auto; }
         .header-inner { min-height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
-        /* ============ NEW SEARCH BAR STYLES ============ */
+        /* ============ SEARCH BAR STYLES ============ */
         .search-bar-container {
           display: flex;
           align-items: center;
@@ -342,16 +342,8 @@ export default function Header() {
         /* ============ ICON BUTTONS ============ */
         .icon-btn { transition: all 0.3s ease; }
         .animated-btn { animation: iconPulse 2.5s infinite; }
-        
-        /* CSS :hover এর বদলে is-hovered ক্লাস ব্যবহার করা হয়েছে যাতে Link-এ কাজ করে */
-        .icon-btn.is-hovered { 
-          background: linear-gradient(135deg, #f8f7f7, #f8f7f7) !important; 
-          color: #64172f !important; 
-          animation: iconPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, iconPulseHover 1.5s infinite 0.4s; 
-        }
-        .icon-btn.is-hovered svg { 
-          animation: iconWiggle 0.5s ease-in-out infinite; 
-        }
+        .icon-btn.is-hovered { background: linear-gradient(135deg, #f8f7f7, #f8f7f7) !important; color: #64172f !important; animation: iconPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, iconPulseHover 1.5s infinite 0.4s; }
+        .icon-btn.is-hovered svg { animation: iconWiggle 0.5s ease-in-out infinite; }
         .icon-btn:active { transform: scale(0.9); }
         
         @keyframes iconPulse { 0% { box-shadow: 0 0 0 0 rgba(84, 17, 38, 0.15); } 50% { box-shadow: 0 0 0 8px rgba(84, 17, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(84, 17, 38, 0); } }
@@ -364,23 +356,39 @@ export default function Header() {
         @keyframes badgePop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
         @keyframes badgePulse { 0% { box-shadow: 0 0 0 0 rgba(84, 17, 38, 0.5); } 50% { box-shadow: 0 0 0 6px rgba(84, 17, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(84, 17, 38, 0); } }
 
-        /* RESPONSIVE */
+        /* ============ RESPONSIVE ============ */
         @media (max-width: 1024px) { 
           .header-inner { min-height: 76px; gap: 14px; } 
           .search-bar-container { margin: 0 10px; max-width: 400px; }
           .category-select { max-width: 120px; font-size: 11px; }
         }
+        
         @media (max-width: 800px) { 
           .header-inner { flex-wrap: wrap; padding: 12px 0; min-height: auto; row-gap: 10px; } 
           .search-bar-container { order: 3; margin: 0; max-width: 100%; width: 100%; flex-basis: 100%; }
         }
-        @media (max-width: 460px) { 
+
+        /* ✨ মোবাইলের জন্য ফিক্স (এখানে display: none রিমুভ করা হয়েছে) */
+        @media (max-width: 600px) { 
           .container { width: calc(100% - 20px); } 
           .header-inner { min-height: 60px; gap: 6px; } 
-          .search-bar-container { height: 44px; }
-          .category-select { display: none; }
-          .search-divider { display: none; }
-          .search-input { padding: 0 15px; font-size: 13px; }
+          .search-bar-container { height: 44px; padding: 3px; }
+          .search-input { padding: 0 10px; font-size: 12px; }
+          
+          /* ড্রপডাউন এখন মোবাইলে দেখা যাবে */
+          .search-divider { display: block; height: 18px; }
+          .category-select { 
+            display: block; 
+            max-width: 105px; /* মোবাইলে ফিট হওয়ার জন্য সাইজ ছোট করা হয়েছে */
+            font-size: 10px; 
+            padding: 0 15px 0 5px; 
+            background-position: right 5px center; 
+            background-size: 7px;
+          }
+          
+          /* সার্চ বাটনটি একটু ছোট করা হয়েছে */
+          .search-submit-btn { width: 34px; height: 34px; }
+          .search-submit-btn svg { width: 16px; height: 16px; }
         }
       `}</style>
     </>
