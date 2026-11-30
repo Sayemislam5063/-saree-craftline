@@ -15,27 +15,32 @@ export default function CategorySection({
   category,
   products,
 }: CategorySectionProps) {
-  // ✨ ১. ক্যাটাগরির সব প্রোডাক্ট ফিল্টার করা
   const categoryProducts = products.filter(
     (product) => product.categoryId === category.id
   );
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
+  const [itemsPerView, setItemsPerView] = useState(4);
 
-  // ✨ ২. ৪টি করে প্রোডাক্টের গ্রুপ (Chunk) তৈরি করা
-  const CHUNK_SIZE = 4;
-  const chunks: Product[][] = [];
-  for (let i = 0; i < categoryProducts.length; i += CHUNK_SIZE) {
-    chunks.push(categoryProducts.slice(i, i + CHUNK_SIZE));
-  }
+  // ✨ স্ক্রিন সাইজ অনুযায়ী পিসিতে ৪টি এবং মোবাইলে ২টি কার্ড দেখাবে
+  useEffect(() => {
+    const handleResize = () => {
+      setItemsPerView(window.innerWidth <= 768 ? 2 : 4);
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
-  const shouldSlide = chunks.length > 1;
+  const shouldSlide = categoryProducts.length > itemsPerView;
 
-  // ইনফিনিট লুপের জন্য প্রথম গ্রুপটি ক্লোন করা
-  const displayChunks = shouldSlide ? [...chunks, chunks[0]] : chunks;
+  // ইনফিনিট লুপের জন্য কার্ড ক্লোন
+  const displayProducts = shouldSlide
+    ? [...categoryProducts, ...categoryProducts.slice(0, itemsPerView)]
+    : categoryProducts;
 
-  // ✨ ৩. প্রতি ৬ সেকেন্ড (৬০০০ মিলি সেকেন্ড) পর পর স্লাইড হবে
+  // ✨ ৬ সেকেন্ড (৬০০০ মিলি সেকেন্ড) পর পর ১টি কার্ড স্লাইড হবে
   useEffect(() => {
     if (!shouldSlide) return;
 
@@ -47,21 +52,19 @@ export default function CategorySection({
     return () => clearInterval(interval);
   }, [shouldSlide, currentIndex]);
 
-  // ✨ ৪. শেষে পৌঁছালে চুপিসারে শুরুতে ফিরে যাবে (কোনো গ্যাপ ছাড়া)
+  // শেষে পৌঁছালে চুপিসারে শুরুতে ফিরে যাবে
   useEffect(() => {
     if (!shouldSlide) return;
 
-    if (currentIndex >= chunks.length) {
+    if (currentIndex >= categoryProducts.length) {
       const timeout = setTimeout(() => {
         setIsTransitioning(false);
         setCurrentIndex(0);
-      }, 800); // ৮০০ মিলি সেকেন্ড হলো সিএসএস ট্রানজিশন টাইম
-
+      }, 800);
       return () => clearTimeout(timeout);
     }
-  }, [currentIndex, chunks.length, shouldSlide]);
+  }, [currentIndex, categoryProducts.length, shouldSlide]);
 
-  // ট্রানজিশন রিসেট হওয়ার পর আবার চালু করা
   useEffect(() => {
     if (!isTransitioning) {
       const raf = requestAnimationFrame(() => setIsTransitioning(true));
@@ -74,7 +77,10 @@ export default function CategorySection({
   }
 
   return (
-    <section className="section">
+    <section 
+      className="section"
+      style={{ "--items-per-view": itemsPerView } as React.CSSProperties}
+    >
       {/* ============ SECTION HEADER ============ */}
       <div className="section-head">
         <div className="section-head-left">
@@ -83,7 +89,6 @@ export default function CategorySection({
             <h2 className="section-title">{category.name}</h2>
             <span className="title-count">{categoryProducts.length}+</span>
           </div>
-
           {category.description && (
             <p className="section-text">{category.description}</p>
           )}
@@ -91,42 +96,9 @@ export default function CategorySection({
 
         <span className="connecting-line" />
 
-        <Link
-          href={`/category/${category.slug}`}
-          className="see-all"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "11px 20px",
-            borderRadius: "24px",
-            textDecoration: "none",
-            color: "#ffffff",
-            background: "linear-gradient(135deg, #64172f, #64172f)",
-            border: "1px solid #64172f",
-            fontSize: "12.5px",
-            fontWeight: 900,
-            letterSpacing: "0.2px",
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-            boxShadow: "0 8px 20px rgba(84, 17, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15)",
-            transition: "transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, background 0.25s ease",
-            cursor: "pointer",
-          }}
-        >
+        <Link href={`/category/${category.slug}`} className="see-all">
           <span>সবগুলো দেখুন</span>
-          <span
-            className="see-all-arrow"
-            style={{
-              display: "inline-block",
-              fontSize: "14px",
-              fontWeight: 900,
-              lineHeight: 1,
-              transition: "transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)",
-            }}
-          >
-            →
-          </span>
+          <span className="see-all-arrow">→</span>
         </Link>
       </div>
 
@@ -135,15 +107,16 @@ export default function CategorySection({
         <div
           className="slider-track"
           style={{
-            transform: `translateX(-${currentIndex * 100}%)`,
+            transform: `translateX(-${currentIndex * (100 / itemsPerView)}%)`,
             transition: isTransitioning ? "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none",
           }}
         >
-          {displayChunks.map((chunk, index) => (
-            <div className="slide-item" key={index}>
-              {/* এখানে ProductGrid-কে ৪টি প্রোডাক্টের একটি অ্যারে দেওয়া হচ্ছে, 
-                  ফলে আপনার আসল ডিজাইন একদম আগের মতোই থাকবে (পিসিতে ৪টি, মোবাইলে ২x২) */}
-              <ProductGrid products={chunk} />
+          {displayProducts.map((product, index) => (
+            <div
+              className="slide-item"
+              key={`${product.id}-${index}`}
+            >
+              <ProductGrid products={[product]} />
             </div>
           ))}
         </div>
@@ -273,8 +246,23 @@ export default function CategorySection({
           to { background-position: 20px center; }
         }
 
-        /* ============ SEE ALL BUTTON HOVER ============ */
+        /* ============ SEE ALL BUTTON ============ */
         .see-all {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 11px 20px;
+          border-radius: 24px;
+          text-decoration: none;
+          color: #ffffff;
+          background: linear-gradient(135deg, #64172f, #64172f);
+          border: 1px solid #64172f;
+          font-size: 12.5px;
+          font-weight: 900;
+          white-space: nowrap;
+          flex-shrink: 0;
+          box-shadow: 0 8px 20px rgba(84, 17, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+          transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
           animation: btnSoftPulse 3s ease-in-out infinite;
         }
 
@@ -286,16 +274,7 @@ export default function CategorySection({
         .see-all:hover {
           animation: none;
           transform: translateY(-3px) !important;
-          background: linear-gradient(135deg, #64172f, #64172f) !important;
           box-shadow: 0 14px 28px rgba(84, 17, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
-        }
-
-        .see-all:hover .see-all-arrow {
-          transform: translateX(4px) !important;
-        }
-
-        .see-all:active {
-          transform: translateY(-1px) !important;
         }
 
         /* ============ SLIDER STYLES ============ */
@@ -310,58 +289,35 @@ export default function CategorySection({
           width: 100%;
         }
 
-        /* ✨ প্রতিটি স্লাইড পুরো ১০০% জায়গা নিবে, যাতে ProductGrid ঠিকমতো জায়গা পায় */
         .slide-item {
-          flex: 0 0 100%;
-          width: 100%;
-          min-width: 0;
+          /* itemsPerView অনুযায়ী কার্ডের সাইজ ঠিক হবে (পিসিতে ২৫%, মোবাইলে ৫০%) */
+          flex: 0 0 calc(100% / var(--items-per-view));
+          padding: 0 8px;
           box-sizing: border-box;
+          min-width: 0;
+        }
+
+        /* ✨ ম্যাজিক সিএসএস: ProductGrid-এর ভেতরের গ্রিড ভেঙে দেওয়া হলো, 
+           যাতে ১টি কার্ড পুরো জায়গা নিতে পারে এবং চিপসে না যায় */
+        .slide-item > :global(div) {
+          display: block !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          grid-template-columns: none !important;
         }
 
         /* ============ RESPONSIVE ============ */
         @media (max-width: 768px) {
-          .section {
-            padding: 26px 0;
-          }
-
-          .section-head {
-            align-items: center;
-            gap: 10px;
-            padding-left: 12px;
-            margin-bottom: 16px;
-          }
-
-          .section-head::before {
-            width: 3px;
-            height: 32px;
-          }
-
-          .section-title {
-            font-size: 22px;
-          }
-
-          .title-icon {
-            font-size: 15px;
-          }
-
-          .title-count {
-            font-size: 10px;
-            padding: 2px 7px;
-          }
-
-          .section-text {
-            font-size: 11.5px;
-            margin-top: 6px;
-          }
-
-          .connecting-line {
-            min-width: 14px;
-          }
-
-          .connecting-line::before {
-            width: 5px;
-            height: 5px;
-          }
+          .section { padding: 26px 0; }
+          .section-head { padding-left: 12px; margin-bottom: 16px; }
+          .section-head::before { width: 3px; height: 32px; }
+          .section-title { font-size: 22px; }
+          .title-icon { font-size: 15px; }
+          .title-count { font-size: 10px; padding: 2px 7px; }
+          .section-text { font-size: 11.5px; margin-top: 6px; }
+          .connecting-line { min-width: 14px; }
+          .connecting-line::before { width: 5px; height: 5px; }
+          .slide-item { padding: 0 6px; }
         }
       `}</style>
     </section>
