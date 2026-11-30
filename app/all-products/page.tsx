@@ -17,30 +17,38 @@ type Category = {
 };
 
 export default function AllProductsPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<
+    Category[]
+  >([]);
 
-  // ✨ সার্চ এবং ফিল্টারের স্টেট
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [products, setProducts] = useState<any[]>([]);
+
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
 
       /* 1️⃣ Load categories */
-      const { data: categoriesData, error: categoriesError } = await supabase
+      const {
+        data: categoriesData,
+        error: categoriesError,
+      } = await supabase
         .from("categories")
         .select("id, name, slug, image_url, is_active")
         .eq("is_active", true)
         .order("sort_order", { ascending: true });
 
       if (categoriesError) {
-        console.error("Categories load error:", categoriesError);
+        console.error(
+          "Categories load error:",
+          categoriesError,
+        );
       }
 
-      const normalizedCategories = (categoriesData ?? []).map((cat: any) => ({
+      const normalizedCategories = (
+        categoriesData ?? []
+      ).map((cat: any) => ({
         id: cat.id,
         name: cat.name,
         slug: cat.slug,
@@ -52,90 +60,148 @@ export default function AllProductsPage() {
       setCategories(normalizedCategories);
 
       /* 2️⃣ Load all products */
-      const { data: productsData, error: productsError } = await supabase
-        .from("products")
-        .select(`
-          id,
-          name,
-          description,
-          category_id,
-          stock_quantity,
-          price_type,
-          without_blouse_price,
-          discount_without_blouse_price,
-          with_blouse_price,
-          discount_with_blouse_price,
-          single_price,
-          single_discount_price,
-          images,
-          thumbnail_index,
-          is_active,
-          is_free_delivery,
-          categories (
+      const { data: productsData, error: productsError } =
+        await supabase
+          .from("products")
+          .select(`
             id,
             name,
-            slug
-          )
-        `)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false });
+            description,
+            category_id,
+            stock_quantity,
+            price_type,
+            without_blouse_price,
+            discount_without_blouse_price,
+            with_blouse_price,
+            discount_with_blouse_price,
+            single_price,
+            single_discount_price,
+            images,
+            thumbnail_index,
+            is_active,
+            is_free_delivery,
+            categories (
+              id,
+              name,
+              slug
+            )
+          `)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false });
 
       if (productsError) {
-        console.error("Products load error:", productsError);
+        console.error(
+          "Products load error:",
+          productsError,
+        );
         setProducts([]);
         setLoading(false);
         return;
       }
 
       /* 3️⃣ Normalize products for ProductCard */
-      const normalized = (productsData ?? []).map((product: any) => {
-        const cat = Array.isArray(product.categories)
-          ? product.categories[0] ?? null
-          : product.categories ?? null;
+      const normalized = (productsData ?? []).map(
+        (product: any) => {
+          const cat = Array.isArray(
+            product.categories,
+          )
+            ? product.categories[0] ?? null
+            : product.categories ?? null;
 
-        const rawImages = Array.isArray(product.images) ? product.images : [];
-        const imageUrls = rawImages.filter(
-          (image: unknown): image is string => typeof image === "string"
-        );
+          const rawImages = Array.isArray(
+            product.images,
+          )
+            ? product.images
+            : [];
 
-        const isSingle = product.price_type === "single";
+          const imageUrls = rawImages.filter(
+            (image: unknown): image is string =>
+              typeof image === "string",
+          );
 
-        return {
-          id: product.id,
-          name: product.name,
-          slug: product.id,
-          description: product.description ?? "",
-          categoryId: product.category_id ?? "",
-          categoryName: cat?.name ?? "",
-          categorySlug: cat?.slug ?? "",
-          images: imageUrls.map((url: string, index: number) => ({
-            url,
-            isThumbnail: index === Number(product.thumbnail_index ?? 0),
-            alt: `${product.name} ${index + 1}`,
-          })),
-          pricing: {
-            withoutBlouse: isSingle
-              ? Number(product.single_price ?? 0)
-              : Number(product.without_blouse_price ?? 0),
-            withBlouse: isSingle
-              ? Number(product.single_price ?? 0)
-              : Number(product.with_blouse_price ?? 0),
-            discountPrice: isSingle
-              ? product.single_discount_price !== null &&
-                product.single_discount_price !== undefined
-                ? Number(product.single_discount_price)
-                : undefined
-              : product.discount_without_blouse_price !== null &&
-                product.discount_without_blouse_price !== undefined
-              ? Number(product.discount_without_blouse_price)
-              : undefined,
-          },
-          stock: Number(product.stock_quantity ?? 0),
-          isActive: product.is_active ?? true,
-          isBestSelling: false,
-          isFreeDelivery: Boolean(product.is_free_delivery),
-        };
-      });
+          const isSingle =
+            product.price_type === "single";
+
+          return {
+            id: product.id,
+            name: product.name,
+            slug: product.id,
+            description:
+              product.description ?? "",
+
+            categoryId:
+              product.category_id ?? "",
+
+            categoryName: cat?.name ?? "",
+
+            categorySlug: cat?.slug ?? "",
+
+            images: imageUrls.map(
+              (url: string, index: number) => ({
+                url,
+                isThumbnail:
+                  index ===
+                  Number(
+                    product.thumbnail_index ?? 0,
+                  ),
+                alt: `${product.name} ${index + 1}`,
+              }),
+            ),
+
+            pricing: {
+              withoutBlouse: isSingle
+                ? Number(
+                    product.single_price ?? 0,
+                  )
+                : Number(
+                    product.without_blouse_price ?? 0,
+                  ),
+
+              withBlouse: isSingle
+                ? Number(
+                    product.single_price ?? 0,
+                  )
+                : Number(
+                    product.with_blouse_price ?? 0,
+                  ),
+
+              discountPrice: isSingle
+                ? product.single_discount_price !==
+                    null &&
+                  product.single_discount_price !==
+                    undefined
+                  ? Number(
+                      product.single_discount_price,
+                    )
+                  : undefined
+                : product
+                      .discount_without_blouse_price !==
+                    null &&
+                  product
+                    .discount_without_blouse_price !==
+                    undefined
+                  ? Number(
+                      product
+                        .discount_without_blouse_price,
+                    )
+                  : undefined,
+            },
+
+            stock: Number(
+              product.stock_quantity ?? 0,
+            ),
+
+            isActive:
+              product.is_active ?? true,
+
+            isBestSelling: false,
+
+            isFreeDelivery: Boolean(
+              product.is_free_delivery,
+            ),
+          };
+        },
+      );
 
       setProducts(normalized);
       setLoading(false);
@@ -143,18 +209,6 @@ export default function AllProductsPage() {
 
     loadData();
   }, []);
-
-  // ✨ ৪. সার্চ এবং ক্যাটাগরি অনুযায়ী প্রোডাক্ট ফিল্টার করা
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch = product.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory
-      ? product.categorySlug === selectedCategory
-      : true;
-
-    return matchesSearch && matchesCategory;
-  });
 
   return (
     <main className="page">
@@ -167,8 +221,12 @@ export default function AllProductsPage() {
 
         <section className="hero">
           <p className="eyebrow">OUR COLLECTION</p>
+
           <h1>সব প্রোডাক্ট</h1>
-          <p>Saree Craftline-এর সব শাড়ি এক জায়গায় দেখুন।</p>
+
+          <p>
+            Saree Craftline-এর সব শাড়ি এক জায়গায় দেখুন।
+          </p>
         </section>
 
         {/* ============ CATEGORIES ============ */}
@@ -180,6 +238,7 @@ export default function AllProductsPage() {
                 <h2>ক্যাটাগরি</h2>
               </div>
             </div>
+
             <CategorySlider categories={categories} />
           </section>
         )}
@@ -191,36 +250,12 @@ export default function AllProductsPage() {
               <p className="eyebrow">ALL PRODUCTS</p>
               <h2>সব শাড়ি</h2>
             </div>
-            <span className="count">
-              {loading ? "Loading..." : `${filteredProducts.length}টি Product`}
-            </span>
-          </div>
 
-          {/* ✨ ৫. সার্চ বার এবং ড্রপডাউন ফিল্টার */}
-          <div className="search-filter-box">
-            <div className="search-input-group">
-              <span className="search-icon">🔍</span>
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            
-            <div className="category-select-group">
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-              >
-                <option value="">SELECT CATEGORY</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <span className="count">
+              {loading
+                ? "Loading..."
+                : `${products.length}টি Product`}
+            </span>
           </div>
 
           {loading ? (
@@ -228,14 +263,16 @@ export default function AllProductsPage() {
               <div className="loading-spinner" />
               <p>Products loading...</p>
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : products.length === 0 ? (
             <div className="empty-box">
               <div className="empty-icon">🛍️</div>
-              <h3>কোনো প্রোডাক্ট পাওয়া যায়নি</h3>
-              <p>আপনার সার্চ বা ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।</p>
+              <h3>এখনো কোনো product নেই</h3>
+              <p>
+                শীঘ্রই নতুন শাড়ি যোগ করা হবে।
+              </p>
             </div>
           ) : (
-            <ProductGrid products={filteredProducts} />
+            <ProductGrid products={products} />
           )}
         </section>
       </div>
@@ -244,7 +281,13 @@ export default function AllProductsPage() {
         .page {
           min-height: 70vh;
           padding: 30px 0 70px;
-          background: radial-gradient(circle at top left, rgba(125, 51, 85, 0.08), transparent 30%), #fff;
+          background:
+            radial-gradient(
+              circle at top left,
+              rgba(125, 51, 85, 0.08), /* Maroon tint replacing pink */
+              transparent 30%
+            ),
+            #fff;
         }
 
         .container {
@@ -261,14 +304,16 @@ export default function AllProductsPage() {
           color: #89767e;
           font-size: 12px;
         }
+
         .breadcrumb a {
-          color: #7D3355;
+          color: #7D3355; /* Maroon */
           text-decoration: none;
           font-weight: 700;
           transition: color 0.2s ease;
         }
+
         .breadcrumb a:hover {
-          color: #64172f;
+          color: #64172f; /* Lighter Maroon on hover */
           text-decoration: underline;
         }
 
@@ -276,22 +321,30 @@ export default function AllProductsPage() {
           padding: 28px 24px;
           margin-bottom: 34px;
           border-radius: 24px;
-          background: linear-gradient(135deg, rgba(125, 51, 85, 0.05), rgba(125, 51, 85, 0.02));
+          background:
+            linear-gradient(
+              135deg,
+              rgba(125, 51, 85, 0.05), /* Maroon tint */
+              rgba(125, 51, 85, 0.02)
+            );
           border: 1px solid rgba(93, 67, 77, 0.08);
         }
+
         .eyebrow {
           margin: 0 0 8px;
-          color: #7D3355;
+          color: #7D3355; /* Maroon */
           font-size: 11px;
           font-weight: 900;
           letter-spacing: 1.5px;
         }
+
         .hero h1 {
           margin: 0;
           font-size: clamp(30px, 5vw, 48px);
           line-height: 1.1;
           color: #241d22;
         }
+
         .hero p:last-child {
           margin: 12px 0 0;
           color: #77686f;
@@ -299,8 +352,13 @@ export default function AllProductsPage() {
           font-size: 14px;
         }
 
-        .category-section { margin-bottom: 42px; }
-        .products-section { margin-top: 10px; }
+        .category-section {
+          margin-bottom: 42px;
+        }
+
+        .products-section {
+          margin-top: 10px;
+        }
 
         .section-heading {
           display: flex;
@@ -309,73 +367,25 @@ export default function AllProductsPage() {
           gap: 16px;
           margin-bottom: 18px;
         }
+
         .section-heading h2 {
           margin: 0;
           font-size: 26px;
           color: #241d22;
         }
+
         .count {
           padding: 8px 12px;
           border-radius: 999px;
-          background: rgba(125, 51, 85, 0.08);
-          color: #7D3355;
+          background: rgba(125, 51, 85, 0.08); /* Maroon tint bg */
+          color: #7D3355; /* Maroon text */
           font-size: 12px;
           font-weight: 800;
           white-space: nowrap;
         }
 
-        /* ✨ সার্চ বার স্টাইল */
-        .search-filter-box {
-          display: flex;
-          align-items: center;
-          background: #fff;
-          border: 1px solid #e5dfe1;
-          border-radius: 12px;
-          padding: 6px;
-          margin-bottom: 24px;
-          box-shadow: 0 4px 12px rgba(45, 25, 38, 0.03);
-          max-width: 700px;
-        }
-        .search-input-group {
-          display: flex;
-          align-items: center;
-          flex: 1;
-          padding: 0 12px;
-          gap: 8px;
-        }
-        .search-icon {
-          color: #a99ba1;
-          font-size: 16px;
-        }
-        .search-input-group input {
-          width: 100%;
-          height: 38px;
-          border: none;
-          outline: none;
-          background: transparent;
-          font-size: 13px;
-          color: #241d22;
-        }
-        .search-input-group input::placeholder {
-          color: #b3a6ad;
-        }
-        .category-select-group {
-          border-left: 1px solid #e5dfe1;
-          padding-left: 10px;
-        }
-        .category-select-group select {
-          height: 38px;
-          border: none;
-          outline: none;
-          background: transparent;
-          font-size: 12px;
-          font-weight: 700;
-          color: #6d3b55;
-          cursor: pointer;
-          padding-right: 10px;
-        }
-
         /* ============ LOADING ============ */
+
         .loading-box {
           min-height: 320px;
           display: flex;
@@ -387,19 +397,24 @@ export default function AllProductsPage() {
           font-size: 12px;
           font-weight: 600;
         }
+
         .loading-spinner {
           width: 42px;
           height: 42px;
-          border: 4px solid rgba(125, 51, 85, 0.15);
-          border-top-color: #7D3355;
+          border: 4px solid rgba(125, 51, 85, 0.15); /* Maroon tint */
+          border-top-color: #7D3355; /* Maroon */
           border-radius: 50%;
           animation: spin 0.8s linear infinite;
         }
+
         @keyframes spin {
-          to { transform: rotate(360deg); }
+          to {
+            transform: rotate(360deg);
+          }
         }
 
         /* ============ EMPTY ============ */
+
         .empty-box {
           min-height: 320px;
           display: flex;
@@ -410,22 +425,25 @@ export default function AllProductsPage() {
           gap: 10px;
           padding: 40px 20px;
         }
+
         .empty-icon {
           width: 70px;
           height: 70px;
           display: grid;
           place-items: center;
           border-radius: 20px;
-          background: rgba(125, 51, 85, 0.08);
+          background: rgba(125, 51, 85, 0.08); /* Maroon tint bg */
           font-size: 32px;
           margin-bottom: 4px;
         }
+
         .empty-box h3 {
           margin: 0;
           color: #3b3035;
           font-size: 17px;
           font-weight: 800;
         }
+
         .empty-box p {
           margin: 0;
           color: #9a8d95;
@@ -433,12 +451,15 @@ export default function AllProductsPage() {
         }
 
         /* ============ RESPONSIVE ============ */
+
         @media (max-width: 600px) {
-          .hero { padding: 22px 18px; }
-          .section-heading h2 { font-size: 22px; }
-          .search-filter-box { flex-direction: column; align-items: stretch; padding: 10px; gap: 8px; }
-          .category-select-group { border-left: none; border-top: 1px solid #e5dfe1; padding-left: 12px; padding-top: 8px; }
-          .category-select-group select { width: 100%; }
+          .hero {
+            padding: 22px 18px;
+          }
+
+          .section-heading h2 {
+            font-size: 22px;
+          }
         }
       `}</style>
     </main>
