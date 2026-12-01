@@ -87,6 +87,17 @@ function isOrderPackingDone(order: any) {
   return items.length > 0 && items.every((item: any) => item?.packingDone === true);
 }
 
+// ✨ নতুন: Call Done এবং Call Cancel চেক করার হেল্পার ফাংশন
+function isOrderCallDone(order: any) {
+  const items = getOrderItems(order);
+  return items.length > 0 && items.every((item: any) => item?.callConfirmed === true);
+}
+
+function isOrderCallCancelled(order: any) {
+  const items = getOrderItems(order);
+  return items.length > 0 && items.every((item: any) => item?.callCancelled === true);
+}
+
 // ✨ জেলা লিস্ট
 const districts = ["ঢাকা", "চট্টগ্রাম", "রাজশাহী", "খুলনা", "বরিশাল", "সিলেট", "রংপুর", "ময়মনসিংহ", "কুমিল্লা", "নারায়ণগঞ্জ", "গাজীপুর", "টাঙ্গাইল", "নরসিংদী", "মুন্সিগঞ্জ", "মানিকগঞ্জ", "কিশোরগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "রাজবাড়ী", "শরীয়তপুর", "কক্সবাজার", "ব্রাহ্মণবাড়িয়া", "চাঁদপুর", "ফেনী", "নোয়াখালী", "লক্ষ্মীপুর", "খাগড়াছড়ি", "রাঙামাটি", "বান্দরবান", "নাটোর", "নওগাঁ", "চাঁপাইনবাবগঞ্জ", "পাবনা", "সিরাজগঞ্জ", "বগুড়া", "জয়পুরহাট", "দিনাজপুর", "ঠাকুরগাঁও", "পঞ্চগড়", "কুড়িগ্রাম", "লালমনিরহাট", "নীলফামারী", "গাইবান্ধা", "যশোর", "সাতক্ষীরা", "বাগেরহাট", "ঝিনাইদহ", "মাগুরা", "নড়াইল", "কুষ্টিয়া", "চুয়াডাঙ্গা", "মেহেরপুর", "ভোলা", "পটুয়াখালী", "পিরোজপুর", "বরগুনা", "ঝালকাঠি", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "জামালপুর", "শেরপুর", "নেত্রকোনা"];
 
@@ -107,6 +118,7 @@ export default function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [callFilter, setCallFilter] = useState("all"); // ✨ নতুন Call Filter State
   const [dateFilter, setDateFilter] = useState("all");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
@@ -295,15 +307,18 @@ export default function OrdersPage() {
     }
   };
 
-  const handleToggleCallDone = async (order: any) => {
+  // ✨ নতুন: Call Status Update (Done/Cancel/Pending)
+  const handleUpdateCallStatus = async (order: any, newStatus: 'done' | 'cancelled' | 'pending') => {
     if (!order?.id || packingBusyOrderId) return;
     const items = getOrderItems(order);
     if (!items.length) return;
-    const nextDone = !items.every((item: any) => item.callConfirmed === true);
+
     const updatedItems = items.map((item: any) => ({
       ...item,
-      callConfirmed: nextDone,
-      callConfirmedAt: nextDone ? new Date().toISOString() : null,
+      callConfirmed: newStatus === 'done',
+      callConfirmedAt: newStatus === 'done' ? new Date().toISOString() : null,
+      callCancelled: newStatus === 'cancelled',
+      callCancelledAt: newStatus === 'cancelled' ? new Date().toISOString() : null,
     }));
 
     setPackingBusyOrderId(order.id);
@@ -317,7 +332,7 @@ export default function OrdersPage() {
       setOrders((previous) => previous.map((item) => item.id === order.id ? updatedOrder : item));
       setSelectedOrder((previous: any) => previous?.id === order.id ? updatedOrder : previous);
     } catch (error: any) {
-      alert("Call confirmation save হয়নি: " + (error?.message || "Unknown error"));
+      alert("Call status save হয়নি: " + (error?.message || "Unknown error"));
     } finally {
       setPackingBusyOrderId(null);
     }
@@ -426,6 +441,15 @@ export default function OrdersPage() {
 
       if (!matchesStatus) return false;
 
+      // ✨ নতুন: Call Filter লজিক
+      if (callFilter !== "all") {
+        const isDone = isOrderCallDone(order);
+        const isCancelled = isOrderCallCancelled(order);
+        if (callFilter === "done" && !isDone) return false;
+        if (callFilter === "cancelled" && !isCancelled) return false;
+        if (callFilter === "pending" && (isDone || isCancelled)) return false;
+      }
+
       if (packingFilter !== "all") {
         if (isPackingExcludedOrder(order)) return false;
         const packed = isOrderPackingDone(order);
@@ -444,7 +468,7 @@ export default function OrdersPage() {
       }
       return true;
     });
-  }, [orders, search, statusFilter, dateFilter, customStartDate, customEndDate, packingFilter]);
+  }, [orders, search, statusFilter, dateFilter, customStartDate, customEndDate, packingFilter, callFilter]);
 
   const pendingCount = orders.filter((o) => o.steadfast_delivery_status === "pending").length;
   const processingCount = orders.filter((o) => o.steadfast_delivery_status === "in_review" || o.steadfast_delivery_status === "processing").length;
@@ -819,6 +843,13 @@ export default function OrdersPage() {
               <option value="hold">On Hold</option>
               <option value="processing">Processing / Unknown</option>
             </select>
+            {/* ✨ নতুন: Call Filter */}
+            <select className="filter-select call-filter-select" value={callFilter} onChange={(event) => setCallFilter(event.target.value)} aria-label="Filter by call status">
+              <option value="all">All Calls</option>
+              <option value="pending">Call Pending</option>
+              <option value="done">Call Done</option>
+              <option value="cancelled">Call Cancelled</option>
+            </select>
             <select className="filter-select packing-filter-select" value={packingFilter} onChange={(event) => setPackingFilter(event.target.value)} aria-label="Filter orders by packing entry">
               <option value="all">All Packing</option>
               <option value="not_entered">Not Entry</option>
@@ -860,6 +891,9 @@ export default function OrdersPage() {
                   const pieces = getOrderPieceCount(order);
                   const packed = isOrderPackingDone(order);
                   const packingExcluded = isPackingExcludedOrder(order);
+                  const callDone = isOrderCallDone(order);
+                  const callCancelled = isOrderCallCancelled(order);
+
                   return (
                     <div className={`order-card ${selectedOrder?.id === order.id ? "active" : ""}`} key={order.id} onClick={() => { setSelectedOrder(order); setIsEditing(false); }}>
                       <div className="order-summary-row">
@@ -880,7 +914,28 @@ export default function OrdersPage() {
                             <span className="order-contact-number">☎ {order.phone || "নম্বর নেই"}</span>
                             {order.phone && <a className="order-call-btn" href={`tel:${normalizeOrderPhone(order.phone)}`}>☎ Call</a>}
                             {order.phone && <button type="button" className="order-copy-phone" onClick={() => void copyText(String(order.phone), "Phone")}>Copy</button>}
-                            {order.phone && <button type="button" className={`order-call-done-btn ${items.length && items.every((item: any) => item.callConfirmed) ? "is-done" : ""}`} disabled={packingBusyOrderId === order.id} onClick={() => void handleToggleCallDone(order)}>{items.length && items.every((item: any) => item.callConfirmed) ? "✓ Call Done" : "Mark Call Done"}</button>}
+                            
+                            {/* ✨ নতুন: Mark Call Done এবং Mark Call Cancel বাটন */}
+                            {order.phone && (
+                              <>
+                                <button 
+                                  type="button" 
+                                  className={`order-call-done-btn ${callDone ? "is-done" : ""}`} 
+                                  disabled={packingBusyOrderId === order.id} 
+                                  onClick={() => void handleUpdateCallStatus(order, callDone ? 'pending' : 'done')}
+                                >
+                                  {callDone ? "✓ Call Done" : "Mark Call Done"}
+                                </button>
+                                <button 
+                                  type="button" 
+                                  className={`order-call-cancel-btn ${callCancelled ? "is-cancelled" : ""}`} 
+                                  disabled={packingBusyOrderId === order.id} 
+                                  onClick={() => void handleUpdateCallStatus(order, callCancelled ? 'pending' : 'cancelled')}
+                                >
+                                  {callCancelled ? "✕ Call Cancelled" : "Mark Call Cancel"}
+                                </button>
+                              </>
+                            )}
                           </div>
                           <div className="order-mini-products">
                             {items.slice(0, 4).map((item: any, index: number) => {
@@ -1524,8 +1579,8 @@ export default function OrdersPage() {
         }
         .filter-toolbar {
           display: grid;
-          grid-template-columns: minmax(200px, 1fr) 155px 145px 145px;
-          gap: 9px; align-items: center;
+          grid-template-columns: minmax(180px, 1fr) 130px 130px 130px 130px;
+          gap: 8px; align-items: center;
         }
         .search-box {
           height: 44px; border: 1px solid var(--line); border-radius: 11px;
@@ -1627,7 +1682,7 @@ export default function OrdersPage() {
 
         .order-contact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
         .order-contact-number { color: #55434d; font-size: 10.5px; font-weight: 800; }
-        .order-call-btn, .order-copy-phone, .order-call-done-btn {
+        .order-call-btn, .order-copy-phone, .order-call-done-btn, .order-call-cancel-btn {
           display: inline-flex; align-items: center; justify-content: center;
           min-height: 28px; padding: 4px 10px;
           border: 1px solid var(--line); border-radius: 7px;
@@ -1638,8 +1693,12 @@ export default function OrdersPage() {
         }
         .order-call-btn { border-color: #c8e6d8; background: #f0faf5; color: #167650; }
         .order-call-done-btn.is-done { border-color: #bfe5d4; background: var(--green-soft); color: #16865f; }
-        .order-call-btn:hover, .order-copy-phone:hover, .order-call-done-btn:hover { transform: translateY(-1px); }
-        .order-call-done-btn:disabled { opacity: 0.55; cursor: wait; }
+        
+        /* ✨ নতুন: Call Cancel বাটনের স্টাইল */
+        .order-call-cancel-btn.is-cancelled { border-color: #f8d6d9; background: var(--red-soft); color: var(--red); }
+        
+        .order-call-btn:hover, .order-copy-phone:hover, .order-call-done-btn:hover, .order-call-cancel-btn:hover { transform: translateY(-1px); }
+        .order-call-done-btn:disabled, .order-call-cancel-btn:disabled { opacity: 0.55; cursor: wait; }
 
         .order-mini-products { display: flex; align-items: center; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
         .mini-product {
@@ -2359,8 +2418,9 @@ export default function OrdersPage() {
           .card-header { padding: 14px 16px; }
           .card-header h2 { font-size: 15px; }
 
-          .filter-toolbar { grid-template-columns: 1fr; gap: 8px; }
+          .filter-toolbar { grid-template-columns: 1fr 1fr; gap: 8px; }
           .filter-select { height: 42px; }
+          .search-box { grid-column: 1 / -1; }
 
           .search-card { padding: 12px; }
 
