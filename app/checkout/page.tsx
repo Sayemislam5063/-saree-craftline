@@ -137,7 +137,6 @@ export default function CheckoutPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // ✨ এরর স্টেটগুলো
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [fraudError, setFraudError] = useState<string | null>(null);
 
@@ -170,13 +169,11 @@ export default function CheckoutPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     if (isSubmitting || submitted) return;
 
     setPhoneError(null);
     setFraudError(null);
 
-    // ✨ ফোন নাম্বার চেক
     const cleanPhone = phone.replace(/[\s-]/g, "");
     const isValidBDPhone = /^01[3-9]\d{8}$/.test(cleanPhone);
 
@@ -193,9 +190,7 @@ export default function CheckoutPage() {
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer_name: name,
           phone,
@@ -220,7 +215,6 @@ export default function CheckoutPage() {
           setIsSubmitting(false);
           return;
         }
-        // ✨ ব্যাকএন্ড থেকেও যদি ফোন নাম্বার এরর আসে
         if (result.message && result.message.includes("নাম্বার")) {
           setPhoneError(result.message);
           setIsSubmitting(false);
@@ -263,28 +257,28 @@ export default function CheckoutPage() {
         <style jsx>{`
           .overlay-page {
             position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 20px;
-            background: radial-gradient(circle at 30% 30%, rgba(84, 17, 38, 0.55), transparent 40%),
-                        radial-gradient(circle at 70% 70%, rgba(230, 220, 255, 0.4), transparent 45%),
-                        rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(6px); animation: overlayIn 0.3s ease-out;
+            background: radial-gradient(circle at 30% 30%, rgba(84, 17, 38, 0.15), transparent 40%),
+                        radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.4), transparent 45%),
+                        rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(8px); animation: overlayIn 0.3s ease-out;
           }
           @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
           .overlay-box {
-            width: min(400px, 100%); padding: 40px 28px; text-align: center; border-radius: 26px;
-            background: #ffffff; border: 1px solid #e5dfe1;
-            box-shadow: 0 30px 60px rgba(83, 53, 66, 0.14), 0 8px 20px rgba(83, 53, 66, 0.08);
+            width: min(400px, 100%); padding: 40px 28px; text-align: center; border-radius: 24px;
+            background: #ffffff; border: 1px solid #f1edef;
+            box-shadow: 0 20px 40px rgba(84, 17, 38, 0.08), 0 8px 16px rgba(84, 17, 38, 0.04);
             animation: boxPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
           }
           @keyframes boxPop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
-          .order-spinner { position: relative; width: 90px; height: 90px; margin: 0 auto 22px; display: grid; place-items: center; }
-          .spinner-ring { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #f8f7f7; border-top-color: #64172f; border-right-color: #64172f; animation: orderSpin 0.9s linear infinite; }
+          .order-spinner { position: relative; width: 80px; height: 80px; margin: 0 auto 20px; display: grid; place-items: center; }
+          .spinner-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #f8f7f7; border-top-color: #64172f; border-right-color: #64172f; animation: orderSpin 0.9s linear infinite; }
           @keyframes orderSpin { to { transform: rotate(360deg); } }
-          .spinner-icon { font-size: 36px; animation: iconBounce 1.2s ease-in-out infinite; }
-          @keyframes iconBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-          .overlay-box h2 { margin: 0 0 10px; color: #2b1f26; font-size: 22px; font-weight: 900; letter-spacing: -0.3px; }
-          .overlay-box p { margin: 0 0 22px; color: #88757d; font-size: 13px; line-height: 1.7; }
-          .progress-bar { width: 100%; height: 6px; border-radius: 20px; background: #f8f7f7; overflow: hidden; }
-          .progress-fill { height: 100%; width: 40%; border-radius: 20px; background: linear-gradient(90deg, #64172f, #64172f); animation: progressSlide 1.4s ease-in-out infinite; }
+          .spinner-icon { font-size: 32px; animation: iconBounce 1.2s ease-in-out infinite; }
+          @keyframes iconBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+          .overlay-box h2 { margin: 0 0 8px; color: #1f1a1d; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+          .overlay-box p { margin: 0 0 24px; color: #8a7a81; font-size: 13px; line-height: 1.6; }
+          .progress-bar { width: 100%; height: 5px; border-radius: 20px; background: #f8f7f7; overflow: hidden; }
+          .progress-fill { height: 100%; width: 40%; border-radius: 20px; background: linear-gradient(90deg, #64172f, #a43458); animation: progressSlide 1.4s ease-in-out infinite; }
           @keyframes progressSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
         `}</style>
       </main>
@@ -292,105 +286,128 @@ export default function CheckoutPage() {
   }
 
   /* ============================================
-     SUCCESS SCREEN
+     SUCCESS SCREEN (Mobile First & Professional)
   ============================================ */
   if (submitted) {
     return (
       <main className="success-page">
         <div className="success-box">
           <div className="success-icon">✓</div>
-          <p className="eyebrow">SAREE CRAFTLINE</p>
+          <p className="success-eyebrow">SAREE CRAFTLINE</p>
           <h1>অর্ডার সফল হয়েছে!</h1>
-          <p>আপনার অর্ডারটি আমরা পেয়েছি। শীঘ্রই আমাদের প্রতিনিধি আপনার সাথে যোগাযোগ করবেন।</p>
+          <p className="success-subtitle">আপনার অর্ডারটি আমরা পেয়েছি। শীঘ্রই আমাদের প্রতিনিধি আপনার সাথে যোগাযোগ করবেন।</p>
 
-          <div className="order-preview">
-            <div><span>Customer</span><strong>{name}</strong></div>
-            <div><span>Phone</span><strong>{phone}</strong></div>
-            <div><span>District</span><strong>{district}</strong></div>
-            <div><span>Upazila</span><strong>{upazila}</strong></div>
-            <div><span>Delivery</span><strong>{deliveryType === "insideDhaka" ? "ঢাকার ভিতরে" : "ঢাকার বাইরে"}</strong></div>
-            <div><span>Total</span><strong>৳ {grandTotal.toLocaleString("bn-BD")}</strong></div>
+          <div className="receipt-card">
+            <div className="receipt-header">
+              <span>Order Summary</span>
+            </div>
+            <div className="receipt-body">
+              <div className="receipt-row"><span>Customer</span><strong>{name}</strong></div>
+              <div className="receipt-row"><span>Phone</span><strong>{phone}</strong></div>
+              <div className="receipt-row"><span>Address</span><strong>{address}, {upazila}, {district}</strong></div>
+              <div className="receipt-row"><span>Delivery</span><strong>{deliveryType === "insideDhaka" ? "ঢাকার ভিতরে" : "ঢাকার বাইরে"}</strong></div>
+              <div className="receipt-divider"></div>
+              <div className="receipt-row total"><span>Total Payable</span><strong>৳ {grandTotal.toLocaleString("bn-BD")}</strong></div>
+            </div>
           </div>
 
-          <div className="success-address">
-            <span>সম্পূর্ণ ঠিকানা</span>
-            <strong>{address}</strong>
-          </div>
-
-          {/* ✨ নতুন যোগ করা ট্র্যাকিং সেকশন */}
           <div className="tracking-cta">
-            <p>আপনার পার্সেলের লোকেশন বা কোথায় আছে জানতে এখানে ক্লিক করুন</p>
+            <p>আপনার পার্সেলের সর্বশেষ অবস্থা জানতে ট্র্যাক করুন</p>
             <Link href="/order-tracking" className="track-button">
               📦 অর্ডার ট্র্যাক করুন
             </Link>
           </div>
 
-          <Link href="/" className="home-button">Homepage-এ যান</Link>
+          <Link href="/" className="home-button">Homepage-এ ফিরে যান</Link>
         </div>
 
         <style jsx>{`
-          .success-page { min-height: 75vh; display: grid; place-items: center; padding: 40px 20px; background: radial-gradient(circle at top left, rgba(84, 17, 38, 0.55), transparent 30%), #fff; }
-          .success-box { width: min(700px, 100%); padding: 40px 24px; text-align: center; border-radius: 26px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 20px 50px rgba(83, 53, 66, 0.09); animation: successIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
-          @keyframes successIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
-          .success-icon { width: 72px; height: 72px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #d1f0da, #b6e6c6); color: #1f6a42; font-size: 36px; font-weight: 900; box-shadow: 0 12px 28px rgba(31, 106, 66, 0.2); animation: iconPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards; }
-          @keyframes iconPop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
-          .eyebrow { margin: 0 0 6px; color: #64172f; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
-          .success-box h1 { margin: 0 0 8px; font-size: 28px; color: #2b1f26; }
-          .success-box > p:not(.eyebrow) { color: #76676e; line-height: 1.8; margin: 0 0 24px; }
-          .order-preview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0; }
-          .order-preview div { padding: 14px 10px; border-radius: 14px; background: #f8f7f7; }
-          .order-preview span, .success-address span { display: block; color: #88757d; font-size: 11px; margin-bottom: 4px; }
-          .order-preview strong { font-size: 14px; }
-          .success-address { margin-bottom: 22px; padding: 15px; border-radius: 14px; background: #f8f7f7; text-align: left; }
-          .success-address strong { font-size: 14px; line-height: 1.7; }
+          .success-page { 
+            min-height: 100dvh; display: flex; align-items: center; justify-content: center; 
+            padding: 20px 16px; background: #faf9f9; font-family: "Inter", sans-serif;
+          }
+          .success-box { 
+            width: min(520px, 100%); padding: 32px 24px; text-align: center; 
+            border-radius: 24px; background: #ffffff; border: 1px solid #f1edef;
+            box-shadow: 0 12px 32px rgba(84, 17, 38, 0.05); animation: successIn 0.5s ease-out;
+          }
+          @keyframes successIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
           
-          /* ✨ নতুন ট্র্যাকিং স্টাইল */
-          .tracking-cta { margin-bottom: 24px; padding: 20px; border-radius: 16px; background: #eef8f3; border: 1px solid #c1e8d1; text-align: center; }
-          .tracking-cta p { margin: 0 0 12px; color: #1f6a42; font-size: 13px; font-weight: 700; }
-          .track-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: 12px; background: #25D366; color: white; text-decoration: none; font-weight: 900; font-size: 14px; transition: all 0.25s ease; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3); }
-          .track-button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37, 211, 102, 0.4); }
+          .success-icon { 
+            width: 72px; height: 72px; margin: 0 auto 16px; display: grid; place-items: center; 
+            border-radius: 50%; background: #e8f7ee; color: #1a7c4d; font-size: 32px; font-weight: 900; 
+            box-shadow: 0 8px 24px rgba(31, 106, 66, 0.12); 
+          }
+          .success-eyebrow { margin: 0 0 8px; color: #64172f; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+          .success-box h1 { margin: 0 0 8px; font-size: 24px; color: #1f1a1d; font-weight: 800; }
+          .success-subtitle { color: #78676e; font-size: 13px; line-height: 1.6; margin: 0 0 24px; }
 
-          .home-button { display: inline-flex; padding: 13px 24px; border-radius: 13px; background: #241d22; color: #fff; text-decoration: none; font-weight: 800; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease; box-shadow: 0 8px 20px rgba(36, 29, 34, 0.18); }
-          .home-button:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(36, 29, 34, 0.26); }
-          @media (max-width: 600px) { .order-preview { grid-template-columns: 1fr 1fr; } }
+          .receipt-card { background: #faf9f9; border: 1px dashed #d9c4cd; border-radius: 16px; overflow: hidden; margin-bottom: 24px; text-align: left; }
+          .receipt-header { padding: 12px 16px; background: #f4ecef; color: #64172f; font-size: 12px; font-weight: 800; letter-spacing: 0.5px; }
+          .receipt-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+          .receipt-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }
+          .receipt-row span { color: #8a7a81; flex-shrink: 0; }
+          .receipt-row strong { color: #1f1a1d; text-align: right; line-height: 1.4; }
+          .receipt-divider { height: 1px; border-top: 1px dashed #d9c4cd; margin: 4px 0; }
+          .receipt-row.total { font-size: 15px; align-items: center; }
+          .receipt-row.total span { font-weight: 800; color: #1f1a1d; }
+          .receipt-row.total strong { color: #64172f; font-size: 18px; font-weight: 900; }
+
+          .tracking-cta { margin-bottom: 24px; padding: 20px; border-radius: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; }
+          .tracking-cta p { margin: 0 0 12px; color: #166534; font-size: 13px; font-weight: 700; }
+          .track-button { 
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; 
+            width: 100%; padding: 14px 24px; border-radius: 12px; background: #22c55e; 
+            color: white; text-decoration: none; font-weight: 800; font-size: 14px; 
+            transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3); 
+          }
+          .track-button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(34, 197, 94, 0.4); }
+          
+          .home-button { 
+            display: inline-flex; align-items: center; justify-content: center; width: 100%; 
+            padding: 14px 24px; border-radius: 12px; background: #f4ecef; color: #64172f; 
+            text-decoration: none; font-weight: 800; font-size: 14px; transition: background 0.2s; 
+          }
+          .home-button:hover { background: #e8dce1; }
         `}</style>
       </main>
     );
   }
 
-  // ✨ ফ্রড এরর স্ক্রিন 
+  /* ============================================
+     FRAUD ERROR SCREEN
+  ============================================ */
   if (fraudError) {
     return (
-      <main className="empty-page">
-        <div className="empty-box" style={{ border: "2px solid #f8f7f7", background: "#f8f7f7" }}>
-          <div className="icon">🚫</div>
-          <h1 style={{ color: "#64172f", fontSize: "22px", marginBottom: "10px" }}>অর্ডার গ্রহণ করা সম্ভব হয়নি</h1>
-          <p style={{ color: "#666", fontSize: "13px", lineHeight: "1.6" }}>{fraudError}</p>
+      <main className="error-page">
+        <div className="error-box">
+          <div className="error-icon">🚫</div>
+          <h1>অর্ডার গ্রহণ করা সম্ভব হয়নি</h1>
+          <p>{fraudError}</p>
           
-          <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "20px", flexWrap: "wrap" }}>
+          <div className="error-actions">
             <a 
               href={`https://wa.me/8801700000000?text=আসসালামু%20আলাইকুম,%20আমার%20অর্ডারটি%20গ্রহণ%20করা%20হয়নি।%20সাহায্য%20করুন।`} 
-              target="_blank" 
-              rel="noreferrer"
-              className="shop-link" 
-              style={{ background: "#25D366", display: "inline-flex", gap: "8px", padding: "12px 20px", borderRadius: "10px", color: "white", textDecoration: "none", fontWeight: "bold", fontSize: "13px" }}
+              target="_blank" rel="noreferrer" className="wa-btn"
             >
               <span>💬</span> WhatsApp-এ যোগাযোগ করুন
             </a>
-            
-            <button 
-              onClick={() => setFraudError(null)} 
-              style={{ background: "#e0e0e0", border: "none", cursor: "pointer", padding: "12px 20px", borderRadius: "10px", color: "#333", fontWeight: "bold", fontSize: "13px" }}
-            >
-              আবার চেষ্টা করুন
-            </button>
+            <button onClick={() => setFraudError(null)} className="retry-btn">আবার চেষ্টা করুন</button>
           </div>
         </div>
 
         <style jsx>{`
-          .empty-page { min-height: 75vh; display: grid; place-items: center; padding: 40px 20px; background: #fff; }
-          .empty-box { width: min(520px, 100%); padding: 45px 24px; text-align: center; border-radius: 24px; background: #ffffff; box-shadow: 0 18px 45px rgba(83, 53, 66, 0.08); }
-          .icon { font-size: 56px; margin-bottom: 14px; }
+          .error-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px 16px; background: #faf9f9; }
+          .error-box { width: min(480px, 100%); padding: 32px 24px; text-align: center; border-radius: 24px; background: #fff; border: 1px solid #f1edef; box-shadow: 0 12px 32px rgba(84, 17, 38, 0.05); }
+          .error-icon { font-size: 48px; margin-bottom: 16px; }
+          .error-box h1 { margin: 0 0 12px; color: #64172f; font-size: 22px; font-weight: 800; }
+          .error-box p { margin: 0 0 24px; color: #78676e; font-size: 13px; line-height: 1.6; }
+          .error-actions { display: flex; flex-direction: column; gap: 10px; }
+          .wa-btn, .retry-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: 12px; font-weight: 800; font-size: 13px; text-decoration: none; cursor: pointer; transition: all 0.2s; border: none; }
+          .wa-btn { background: #25D366; color: white; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.2); }
+          .wa-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37, 211, 102, 0.3); }
+          .retry-btn { background: #f4ecef; color: #64172f; }
+          .retry-btn:hover { background: #e8dce1; }
         `}</style>
       </main>
     );
@@ -400,18 +417,19 @@ export default function CheckoutPage() {
     return (
       <main className="empty-page">
         <div className="empty-box">
-          <div className="icon">🛍️</div>
+          <div className="empty-icon">🛍️</div>
           <h1>Checkout করার জন্য Cart-এ product নেই</h1>
-          <p>আগে পছন্দের saree Cart-এ যোগ করুন।</p>
+          <p>আগে পছন্দের শাড়ি Cart-এ যোগ করুন।</p>
           <Link href="/" className="shop-link">Shopping করুন →</Link>
         </div>
         <style jsx>{`
-          .empty-page { min-height: 75vh; display: grid; place-items: center; padding: 40px 20px; background: #fff; }
-          .empty-box { width: min(520px, 100%); padding: 45px 24px; text-align: center; border-radius: 24px; background: #ffffff; box-shadow: 0 18px 45px rgba(83, 53, 66, 0.08); }
-          .icon { font-size: 56px; margin-bottom: 14px; }
-          .empty-box h1 { margin: 0 0 10px; font-size: 26px; }
-          .empty-box p { margin: 0 0 22px; color: #88757d; }
-          .shop-link { display: inline-flex; padding: 13px 20px; border-radius: 13px; background: #241d22; color: white; text-decoration: none; font-weight: 800; }
+          .empty-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px 16px; background: #faf9f9; }
+          .empty-box { width: min(400px, 100%); padding: 40px 24px; text-align: center; border-radius: 24px; background: #fff; border: 1px solid #f1edef; box-shadow: 0 12px 32px rgba(84, 17, 38, 0.05); }
+          .empty-icon { font-size: 56px; margin-bottom: 16px; }
+          .empty-box h1 { margin: 0 0 10px; font-size: 20px; font-weight: 800; color: #1f1a1d; }
+          .empty-box p { margin: 0 0 24px; color: #78676e; font-size: 14px; }
+          .shop-link { display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 14px; border-radius: 12px; background: #64172f; color: white; text-decoration: none; font-weight: 800; font-size: 14px; transition: all 0.2s; }
+          .shop-link:hover { background: #4a1122; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(100, 23, 47, 0.2); }
         `}</style>
       </main>
     );
@@ -423,14 +441,15 @@ export default function CheckoutPage() {
         <div className="heading">
           <p className="eyebrow">SAREE CRAFTLINE</p>
           <h1>Checkout</h1>
-          <p>সঠিক নাম, সচল মোবাইল নম্বর ও পূর্ণ ঠিকানা দিন—যাতে আপনার শাড়ি নির্ভুলভাবে পৌঁছে দিতে পারি।</p>
-          <div className="checkout-guidance" role="note">
-            <span className="guidance-icon" aria-hidden="true">✓</span>
-            <span><strong>নিশ্চিন্তে অর্ডার করুন</strong> — অর্ডার নিশ্চিত করতে প্রয়োজনে আপনার দেওয়া নম্বরে যোগাযোগ করা হবে। ঠিকানায় বাড়ি/রোড, এলাকা বা গ্রাম, বাজার এবং কাছের পরিচিত স্থান লিখুন।</span>
+          <p>সঠিক নাম, সচল মোবাইল নম্বর ও পূর্ণ ঠিকানা দিন—যাতে আপনার শাড়ি নির্ভুলভাবে পৌঁছে দিতে পারি।</p>
+          <div className="guidance">
+            <span className="guidance-icon">✓</span>
+            <span><strong>নিশ্চিন্তে অর্ডার করুন</strong> — অর্ডার নিশ্চিত করতে প্রয়োজনে আপনার দেওয়া নম্বরে যোগাযোগ করা হবে। ঠিকানায় বাড়ি/রোড, এলাকা বা গ্রাম, বাজার এবং কাছের পরিচিত স্থান লিখুন।</span>
           </div>
         </div>
 
         <div className="layout">
+          {/* Form Section */}
           <form className="form-card" onSubmit={handleSubmit}>
             <h2>Customer Information</h2>
 
@@ -452,7 +471,7 @@ export default function CheckoutPage() {
                 placeholder="01XXXXXXXXX"
                 required
                 disabled={isSubmitting}
-                style={{ borderColor: phoneError ? "#64172f" : undefined }} 
+                style={{ borderColor: phoneError ? "#dc2626" : undefined }} 
               />
               {phoneError && <span className="error-text">{phoneError}</span>}
             </div>
@@ -472,59 +491,58 @@ export default function CheckoutPage() {
                   <option value="">{district ? "উপজেলা নির্বাচন করুন" : "আগে জেলা নির্বাচন করুন"}</option>
                   {upazilas.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
-                {district && upazilas.length === 0 && <small>এই জেলার উপজেলা তালিকা পরে আরও যোগ করা যাবে।</small>}
               </div>
             </div>
 
             <div className="field">
               <label htmlFor="address">সম্পূর্ণ ঠিকানা *</label>
-              <textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="বাড়ি/ফ্ল্যাট, রোড বা গ্রাম, এলাকা/বাজার, কাছের পরিচিত স্থান" rows={5} required disabled={isSubmitting} />
-              <small className="address-hint">উদাহরণ: বাড়ি ১২, কলেজ রোড, দক্ষিণ বাজার, পোস্ট অফিসের পাশে।</small>
+              <textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="বাড়ি/ফ্ল্যাট, রোড বা গ্রাম, এলাকা/বাজার, কাছের পরিচিত স্থান" rows={4} required disabled={isSubmitting} />
+              <small className="hint">উদাহরণ: বাড়ি ১২, কলেজ রোড, দক্ষিণ বাজার, পোস্ট অফিসের পাশে।</small>
             </div>
 
             <div className="delivery-section">
               <div className="delivery-header">
                 <h2>Delivery Charge</h2>
                 {hasFreeDelivery ? (
-                  <span className="auto-badge free">🚚 Free Delivery Applied</span>
+                  <span className="badge free">🚚 Free Delivery</span>
                 ) : (
-                  <span className="auto-badge">🔒 জেলা অনুযায়ী auto</span>
+                  <span className="badge">🔒 জেলা অনুযায়ী auto</span>
                 )}
               </div>
 
               {hasFreeDelivery ? (
-                <div className="delivery-auto-card free">
-                  <div className="delivery-left">
-                    <span className="delivery-icon free">🎉</span>
-                    <div className="delivery-info">
-                      <strong className="free-text">ফ্রি ডেলিভারি!</strong>
-                      <span>আপনার অর্ডারে Free Delivery product আছে — কোনো delivery charge লাগবে না।</span>
+                <div className="delivery-card free">
+                  <div className="delivery-info">
+                    <span className="icon">🎉</span>
+                    <div>
+                      <strong>ফ্রি ডেলিভারি!</strong>
+                      <p>আপনার অর্ডারে Free Delivery প্রোডাক্ট আছে।</p>
                     </div>
                   </div>
-                  <strong className="delivery-charge free">FREE</strong>
+                  <strong className="amount free">FREE</strong>
                 </div>
               ) : district ? (
-                <div className="delivery-auto-card">
-                  <div className="delivery-left">
-                    <span className="delivery-icon">{deliveryType === "insideDhaka" ? "🏙️" : "🚚"}</span>
-                    <div className="delivery-info">
+                <div className="delivery-card">
+                  <div className="delivery-info">
+                    <span className="icon">{deliveryType === "insideDhaka" ? "🏙️" : "🚚"}</span>
+                    <div>
                       <strong>{deliveryType === "insideDhaka" ? "ঢাকার ভিতরে" : "ঢাকার বাইরে"}</strong>
-                      <span>{district} জেলার জন্য নির্ধারিত চার্জ</span>
+                      <p>{district} জেলার জন্য নির্ধারিত চার্জ</p>
                     </div>
                   </div>
-                  <strong className="delivery-charge">৳ {deliveryCharge.toLocaleString("bn-BD")}</strong>
+                  <strong className="amount">৳ {deliveryCharge.toLocaleString("bn-BD")}</strong>
                 </div>
               ) : (
-                <div className="delivery-auto-card empty">
-                  <span className="delivery-empty-icon">📍</span>
-                  <span className="delivery-empty-text">জেলা select করলে delivery charge auto দেখানো হবে</span>
+                <div className="delivery-card empty">
+                  <span className="icon">📍</span>
+                  <span className="empty-text">জেলা সিলেক্ট করলে ডেলিভারি চার্জ দেখানো হবে</span>
                 </div>
               )}
             </div>
 
             <div className="field">
-              <label htmlFor="note">অতিরিক্ত নির্দেশনা</label>
-              <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="কোনো বিশেষ কথা থাকলে লিখুন" rows={3} disabled={isSubmitting} />
+              <label htmlFor="note">অতিরিক্ত নির্দেশনা (অপশনাল)</label>
+              <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="কোনো বিশেষ কথা থাকলে লিখুন" rows={2} disabled={isSubmitting} />
             </div>
 
             <div className="payment">
@@ -532,7 +550,7 @@ export default function CheckoutPage() {
               <div className="payment-option">
                 <div>
                   <strong>Cash on Delivery</strong>
-                  <span>Product হাতে পেয়ে payment করবেন</span>
+                  <p>প্রোডাক্ট হাতে পেয়ে পেমেন্ট করবেন</p>
                 </div>
                 <span className="checked">✓</span>
               </div>
@@ -542,15 +560,16 @@ export default function CheckoutPage() {
               {isSubmitting ? (
                 <><span className="btn-spinner" />Order Saving...</>
               ) : (
-                <>COD দিয়ে Order করুন →</>
+                <>অর্ডার কনফার্ম করুন →</>
               )}
             </button>
           </form>
 
+          {/* Cart Summary Section */}
           <aside className="summary">
             <div className="summary-title">
-              <h2>আপনার Order</h2>
-              <span>{totalItems}টি item</span>
+              <h2>আপনার অর্ডার</h2>
+              <span>{totalItems}টি আইটেম</span>
             </div>
 
             <div className="items">
@@ -567,7 +586,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="item-info">
                         <h3>{item.product.name}</h3>
-                        <p>{item.blouseOption === "withBlouse" ? "Blouseসহ" : "Blouse ছাড়া"}</p>
+                        <p>{item.blouseOption === "withBlouse" ? "Blouse সহ" : "Blouse ছাড়া"}</p>
                         {itemIsFree && <span className="item-free-tag">🚚 Free Delivery</span>}
                         <span className="item-unit-price">৳ {price.toLocaleString("bn-BD")}</span>
                       </div>
@@ -575,9 +594,9 @@ export default function CheckoutPage() {
                     </div>
                     <div className="item-bottom">
                       <div className="qty-control">
-                        <button type="button" className="qty-btn" onClick={() => updateQuantity(item.product.id, item.blouseOption, Math.max(1, item.quantity - 1))} disabled={item.quantity <= 1 || isSubmitting} aria-label="Decrease quantity">−</button>
+                        <button type="button" className="qty-btn" onClick={() => updateQuantity(item.product.id, item.blouseOption, Math.max(1, item.quantity - 1))} disabled={item.quantity <= 1 || isSubmitting}>−</button>
                         <span className="qty-value">{item.quantity}</span>
-                        <button type="button" className="qty-btn" onClick={() => updateQuantity(item.product.id, item.blouseOption, Math.min(item.product.stock, item.quantity + 1))} disabled={item.quantity >= item.product.stock || isSubmitting} aria-label="Increase quantity">+</button>
+                        <button type="button" className="qty-btn" onClick={() => updateQuantity(item.product.id, item.blouseOption, Math.min(item.product.stock, item.quantity + 1))} disabled={item.quantity >= item.product.stock || isSubmitting}>+</button>
                       </div>
                       <strong className="item-total">৳ {(price * item.quantity).toLocaleString("bn-BD")}</strong>
                     </div>
@@ -586,20 +605,7 @@ export default function CheckoutPage() {
               })}
             </div>
 
-            <div className="line" />
-
-            {(name || phone || district || upazila || address) && (
-              <div className="customer-preview">
-                <h3>আপনার তথ্য</h3>
-                {name && <p><span>নাম</span><strong>{name}</strong></p>}
-                {phone && <p><span>ফোন</span><strong>{phone}</strong></p>}
-                {district && <p><span>জেলা</span><strong>{district}</strong></p>}
-                {upazila && <p><span>উপজেলা</span><strong>{upazila}</strong></p>}
-                {address && <p><span>ঠিকানা</span><strong>{address}</strong></p>}
-              </div>
-            )}
-
-            <div className="line" />
+            <div className="divider" />
 
             <div className="summary-row">
               <span>Subtotal</span>
@@ -613,127 +619,173 @@ export default function CheckoutPage() {
               </strong>
             </div>
 
-            <div className="line" />
+            <div className="divider" />
 
             <div className="total-row">
               <span>Total</span>
               <strong>৳ {grandTotal.toLocaleString("bn-BD")}</strong>
             </div>
 
-            <div className="secure">🔒 Secure Checkout</div>
+            <div className="secure">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              Secure Checkout
+            </div>
           </aside>
         </div>
       </div>
 
       <style jsx>{`
-        /* ✨ লাল রঙের এরর টেক্সট */
-        .error-text {
-          display: block;
-          margin-top: 5px;
-          color: #64172f;
-          font-size: 12px;
-          font-weight: 700;
-          animation: slideDown 0.2s ease-out;
+        * { box-sizing: border-box; }
+        
+        .page { 
+          min-height: 100dvh; padding: 30px 16px 60px; 
+          background: #faf9f9; 
+          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+          -webkit-font-smoothing: antialiased; 
+        }
+        .container { width: min(1100px, 100%); margin: 0 auto; }
+        
+        /* Header */
+        .heading { max-width: 780px; margin: 0 auto 30px; text-align: center; }
+        .eyebrow { margin: 0 0 8px; color: #64172f; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+        .heading h1 { margin: 0; font-size: 32px; color: #1f1a1d; font-weight: 800; letter-spacing: -0.5px; }
+        .heading > p:not(.eyebrow) { margin: 10px 0 0; color: #78676e; font-size: 14px; line-height: 1.6; }
+        
+        .guidance { 
+          display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; padding: 14px 16px; 
+          border: 1px solid #e8dfe2; border-radius: 12px; background: #fff; 
+          color: #66565c; font-size: 12.5px; line-height: 1.6; text-align: left;
+        }
+        .guidance strong { color: #64172f; }
+        .guidance-icon { 
+          flex: 0 0 22px; width: 22px; height: 22px; display: grid; place-items: center; 
+          border-radius: 50%; background: #64172f; color: #fff; font-weight: 900; font-size: 11px; margin-top: 1px;
         }
 
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-4px); }
-          to { opacity: 1; transform: translateY(0); }
+        /* Layout */
+        .layout { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+        @media (min-width: 900px) {
+          .layout { grid-template-columns: minmax(0, 1fr) 400px; gap: 30px; }
         }
         
-        .page { min-height: 100vh; padding: 38px 0 70px; background: linear-gradient(180deg,#fff 0%,#faf9f9 100%); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-        .container { width: min(1180px, calc(100% - 24px)); margin: 0 auto; }
-        .heading { max-width: 780px; margin: 0 auto 25px; }
-        .eyebrow { margin: 0 0 6px; color: #64172f; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
-        .heading h1 { margin: 0; font-size: 36px; }
-        .heading > p:not(.eyebrow) { margin: 8px 0 0; color: #75656b; font-size: 14px; line-height: 1.7; }
-        .checkout-guidance { display: flex; align-items: flex-start; gap: 11px; margin-top: 18px; padding: 14px 16px; border: 1px solid #e8dfe2; border-left: 3px solid #64172f; border-radius: 13px; background: #fff; color: #66565c; font-size: 12px; line-height: 1.7; box-shadow: 0 6px 18px rgba(63,13,32,.04); }
-        .checkout-guidance strong { color: #541126; }
-        .guidance-icon { flex: 0 0 23px; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: #64172f; color: #fff; font-weight: 900; }
-        .address-hint { color: #78676e !important; font-size: 11px !important; line-height: 1.6; }
-        .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 22px; align-items: start; }
-        .form-card, .summary { border: 1px solid #e8e1e3; border-radius: 20px; background: #fff; box-shadow: 0 12px 32px rgba(63,13,32,.055); }
+        /* Cards */
+        .form-card, .summary { 
+          background: #fff; border: 1px solid #f1edef; border-radius: 20px; 
+          box-shadow: 0 8px 24px rgba(84, 17, 38, 0.04); 
+        }
         .form-card { padding: 24px; }
-        .form-card h2, .payment h2, .delivery-section h2 { margin: 0 0 18px; font-size: 19px; }
-        .field { margin-bottom: 16px; }
-        .field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; color: #4d3f45; }
-        .field input, .field textarea, .field select { width: 100%; border: 1px solid rgba(93, 67, 77, 0.14); border-radius: 14px; outline: none; padding: 13px 14px; background: #fff; color: #201a1d; font-size: 14px; resize: vertical; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-        .field select { cursor: pointer; resize: none; }
-        .field select:disabled { background: #f5f1f3; color: #9a8b92; cursor: not-allowed; }
-        .field input:disabled, .field textarea:disabled { background: #f5f1f3; cursor: not-allowed; opacity: 0.7; }
-        .field small { display: block; margin-top: 5px; color: #64172f; font-size: 10px; }
-        .field input:focus, .field textarea:focus, .field select:focus { border-color: #64172f; box-shadow: 0 0 0 4px rgba(189, 118, 150, 0.08); }
-        .address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        .delivery-section { margin: 24px 0; }
-        .delivery-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-        .delivery-header h2 { margin: 0; font-size: 19px; }
-        .auto-badge { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 20px; background: linear-gradient(135deg, #f8f7f7, #f8f7f7); border: 1px solid #e5dfe1; color: #64172f; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; }
-        .auto-badge.free { background: linear-gradient(135deg, #d5efe0, #c1e8d1); border-color: #b7dfc8; color: #1f6a42; }
-        .delivery-auto-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, #f8f7f7, #f8f7f7); border: 1px solid #e5dfe1; animation: deliveryIn 0.4s ease-out; }
-        .delivery-auto-card.free { background: linear-gradient(135deg, #e8f7ee, #d5efe0); border-color: #b7dfc8; }
-        @keyframes deliveryIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
-        .delivery-auto-card.empty { justify-content: center; background: #f8f7f7; border: 1px dashed #d9c4cd; padding: 22px 16px; }
-        .delivery-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-        .delivery-icon { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 12px; background: #fff; font-size: 22px; box-shadow: 0 4px 12px rgba(84, 17, 38, 0.12); }
-        .delivery-icon.free { box-shadow: 0 4px 12px rgba(31, 107, 66, 0.18); animation: freeIconPulse 2s ease-in-out infinite; }
-        @keyframes freeIconPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-        .delivery-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-        .delivery-info strong { color: #4d1f36; font-size: 14px; font-weight: 900; }
-        .delivery-info strong.free-text { color: #1f6a42; }
-        .delivery-info span { color: #8a5d75; font-size: 11.5px; font-weight: 600; }
-        .delivery-charge { color: #64172f; font-size: 20px; font-weight: 900; white-space: nowrap; letter-spacing: -0.3px; }
-        .delivery-charge.free { color: #1f6a42; font-size: 22px; letter-spacing: 1px; }
-        .delivery-empty-icon { font-size: 26px; margin-right: 10px; }
-        .delivery-empty-text { color: #8a5d75; font-size: 12.5px; font-weight: 600; }
-        .payment { margin-top: 24px; }
-        .payment-option { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px; border: 1px solid #64172f; border-radius: 16px; background: #f8f7f7; }
-        .payment-option strong { display: block; font-size: 14px; }
-        .payment-option span:not(.checked) { display: block; margin-top: 4px; color: #88757d; font-size: 12px; }
-        .checked { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border-radius: 50%; background: #64172f; color: #fff; font-weight: 900; }
-        .place-order { width: 100%; margin-top: 22px; min-height: 50px; border: 0; border-radius: 15px; background: #241d22; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, opacity 0.2s ease; }
-        .place-order:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(36, 29, 34, 0.24); }
+        @media (max-width: 600px) { .form-card { padding: 18px; } }
+        
+        .form-card h2, .payment h2, .delivery-section h2 { 
+          margin: 0 0 16px; font-size: 17px; color: #1f1a1d; font-weight: 800; letter-spacing: -0.2px;
+        }
+
+        /* Fields */
+        .field { margin-bottom: 20px; }
+        .field label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #4a3b42; }
+        .field input, .field textarea, .field select { 
+          width: 100%; border: 1px solid #e5dce0; border-radius: 12px; outline: none; 
+          padding: 14px; background: #faf9f9; color: #1f1a1d; font-size: 16px; 
+          transition: all 0.2s ease; 
+        }
+        @media (min-width: 768px) {
+          .field input, .field textarea, .field select { font-size: 14px; padding: 12px 14px; }
+        }
+        .field input:focus, .field textarea:focus, .field select:focus { 
+          border-color: #64172f; background: #fff; box-shadow: 0 0 0 4px rgba(100, 23, 47, 0.08); 
+        }
+        .field input:disabled, .field textarea:disabled, .field select:disabled { 
+          background: #f4f1f2; color: #9a8b92; cursor: not-allowed; opacity: 0.7; 
+        }
+        .field select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a7a81' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
+        
+        .error-text { display: block; margin-top: 6px; color: #dc2626; font-size: 12px; font-weight: 600; animation: slideDown 0.2s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        .hint { display: block; margin-top: 6px; color: #8a7a81; font-size: 11.5px; }
+
+        .address-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        @media (min-width: 600px) { .address-grid { grid-template-columns: 1fr 1fr; gap: 14px; } }
+
+        /* Delivery */
+        .delivery-section { margin: 28px 0; padding: 20px; background: #faf9f9; border-radius: 16px; border: 1px solid #f1edef; }
+        .delivery-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+        .delivery-header h2 { margin: 0; font-size: 16px; }
+        .badge { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 20px; background: #fff; border: 1px solid #e5dce0; color: #64172f; font-size: 10.5px; font-weight: 800; }
+        .badge.free { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+        
+        .delivery-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: 14px; background: #fff; border: 1px solid #e5dce0; }
+        .delivery-card.free { background: #f0fdf4; border-color: #bbf7d0; }
+        .delivery-card.empty { justify-content: center; border-style: dashed; background: transparent; }
+        .delivery-info { display: flex; align-items: center; gap: 14px; }
+        .delivery-info .icon { font-size: 24px; }
+        .delivery-info strong { display: block; color: #1f1a1d; font-size: 14px; font-weight: 800; margin-bottom: 2px; }
+        .delivery-info p { margin: 0; color: #8a7a81; font-size: 12px; }
+        .amount { font-size: 18px; font-weight: 900; color: #64172f; white-space: nowrap; }
+        .amount.free { color: #166534; font-size: 16px; }
+        .empty-text { color: #8a7a81; font-size: 13px; font-weight: 600; }
+
+        /* Payment */
+        .payment { margin-top: 28px; }
+        .payment-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 2px solid #64172f; border-radius: 14px; background: #fdfafb; }
+        .payment-option strong { display: block; font-size: 14px; color: #1f1a1d; font-weight: 800; margin-bottom: 4px; }
+        .payment-option p { margin: 0; color: #8a7a81; font-size: 12px; }
+        .checked { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #64172f; color: #fff; font-size: 12px; font-weight: 900; }
+
+        /* Place Order Button */
+        .place-order { 
+          width: 100%; margin-top: 24px; padding: 16px; border: 0; border-radius: 14px; 
+          background: #64172f; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; 
+          display: flex; align-items: center; justify-content: center; gap: 8px;
+          transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(100, 23, 47, 0.2);
+        }
+        .place-order:hover:not(:disabled) { background: #4a1122; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(100, 23, 47, 0.3); }
         .place-order:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
-        .btn-spinner { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; animation: btnSpin 0.7s linear infinite; }
+        .btn-spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; border-radius: 50%; animation: btnSpin 0.8s linear infinite; }
         @keyframes btnSpin { to { transform: rotate(360deg); } }
-        .summary { position: sticky; top: 100px; padding: 22px; }
-        .summary-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .summary-title h2 { margin: 0; font-size: 20px; }
-        .summary-title span { color: #88757d; font-size: 12px; }
-        .items { display: grid; gap: 12px; margin-top: 18px; }
-        .item { padding: 12px; border-radius: 16px; background: #ffffff; border: 1px solid #f8f7f7; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 0.2s ease; }
-        .item:hover { box-shadow: 0 8px 20px rgba(83, 53, 66, 0.06); }
-        .item-top { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: flex-start; }
-        .item-image { width: 56px; height: 56px; overflow: hidden; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(145deg, #f8f7f7, #f8f7f7); font-size: 24px; flex-shrink: 0; }
+
+        /* Summary */
+        .summary { padding: 24px; }
+        @media (min-width: 900px) { .summary { position: sticky; top: 30px; } }
+        @media (max-width: 600px) { .summary { padding: 20px; } }
+        
+        .summary-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #f1edef; }
+        .summary-title h2 { margin: 0; font-size: 18px; font-weight: 800; color: #1f1a1d; }
+        .summary-title span { color: #8a7a81; font-size: 12px; font-weight: 600; }
+
+        .items { display: flex; flex-direction: column; gap: 16px; }
+        .item { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; border-bottom: 1px dashed #f1edef; }
+        .item:last-child { border-bottom: none; padding-bottom: 0; }
+        
+        .item-top { display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: start; }
+        .item-image { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; background: #f4f1f2; display: grid; place-items: center; font-size: 24px; }
         .item-image img { width: 100%; height: 100%; object-fit: cover; }
-        .item-info { min-width: 0; }
-        .item-info h3 { margin: 0; font-size: 13px; line-height: 1.35; color: #30262b; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-        .item-info p { margin: 3px 0; color: #64172f; font-size: 10px; font-weight: 700; }
-        .item-free-tag { display: inline-flex; align-items: center; gap: 3px; margin: 2px 0; padding: 2px 7px; border-radius: 10px; background: #d5efe0; color: #1f6a42; font-size: 9px; font-weight: 800; letter-spacing: 0.2px; }
-        .item-unit-price { color: #88757d; font-size: 11px; font-weight: 600; }
-        .item-remove { width: 26px; height: 26px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; background: #f8f7f7; color: #64172f; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s ease, transform 0.2s ease; }
-        .item-remove:hover:not(:disabled) { background: #f8f7f7; transform: scale(1.08); }
-        .item-remove:disabled { opacity: 0.5; cursor: not-allowed; }
-        .item-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .qty-control { display: inline-flex; align-items: center; border: 1px solid #e5dfe1; border-radius: 10px; background: #fff; overflow: hidden; }
-        .qty-btn { width: 30px; height: 30px; border: 0; background: transparent; color: #4d3f45; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.2s ease, color 0.2s ease; }
-        .qty-btn:hover:not(:disabled) { background: #f8f7f7; color: #64172f; }
-        .qty-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-        .qty-value { min-width: 30px; text-align: center; font-size: 12.5px; font-weight: 800; color: #30262b; }
-        .item-total { font-size: 13px; font-weight: 900; color: #30262b; white-space: nowrap; }
-        .customer-preview { padding: 14px; border-radius: 15px; background: #f8f7f7; }
-        .customer-preview h3 { margin: 0 0 10px; font-size: 14px; }
-        .customer-preview p { display: flex; justify-content: space-between; gap: 10px; margin: 7px 0; font-size: 11px; }
-        .customer-preview p span { color: #88757d; flex: 0 0 auto; }
-        .customer-preview p strong { text-align: right; word-break: break-word; }
-        .line { height: 1px; margin: 18px 0; background: rgba(93, 67, 77, 0.08); }
-        .summary-row, .total-row { display: flex; justify-content: space-between; gap: 12px; }
-        .summary-row { margin-top: 11px; color: #76676e; font-size: 13px; }
-        .summary-row strong { color: #201a1d; }
-        .summary-row strong.free-value { color: #1f6a42; font-weight: 900; }
-        .total-row { align-items: center; font-size: 17px; }
-        .secure { margin-top: 18px; padding: 10px; border-radius: 11px; background: #f8f7f7; text-align: center; color: #76676e; font-size: 11px; }
-        @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .summary { position: static; } }
-        @media (max-width: 600px) { .page { padding: 24px 0 38px; } .heading { margin-bottom: 18px; } .heading h1 { font-size: 30px; } .heading > p:not(.eyebrow) { font-size: 13px; } .checkout-guidance { padding: 12px; font-size: 11.5px; } .form-card, .summary { border-radius: 17px; } .form-card { padding: 17px; } .summary { padding: 17px; } .address-grid { grid-template-columns: 1fr; } .customer-preview p { align-items: flex-start; flex-direction: column; gap: 2px; } .customer-preview p strong { text-align: left; } .delivery-charge { font-size: 18px; } .delivery-charge.free { font-size: 20px; } }
+        
+        .item-info h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.4; color: #1f1a1d; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .item-info p { margin: 0 0 4px; color: #64172f; font-size: 11px; font-weight: 600; }
+        .item-free-tag { display: inline-block; padding: 2px 6px; border-radius: 6px; background: #f0fdf4; color: #166534; font-size: 9px; font-weight: 800; margin-bottom: 4px; }
+        .item-unit-price { display: block; color: #8a7a81; font-size: 11px; font-weight: 600; }
+        
+        .item-remove { width: 26px; height: 26px; display: grid; place-items: center; border: none; background: #f4f1f2; color: #64172f; border-radius: 50%; font-size: 16px; cursor: pointer; transition: all 0.2s; }
+        .item-remove:hover { background: #e8dce1; }
+        
+        .item-bottom { display: flex; align-items: center; justify-content: space-between; }
+        .qty-control { display: flex; align-items: center; border: 1px solid #e5dce0; border-radius: 8px; background: #fff; overflow: hidden; }
+        .qty-btn { width: 32px; height: 32px; border: none; background: transparent; font-size: 16px; color: #64172f; cursor: pointer; transition: background 0.2s; }
+        .qty-btn:hover { background: #fdfafb; }
+        .qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .qty-value { width: 32px; text-align: center; font-size: 13px; font-weight: 800; color: #1f1a1d; }
+        .item-total { font-size: 14px; font-weight: 900; color: #1f1a1d; }
+
+        .divider { height: 1px; background: #f1edef; margin: 20px 0; }
+        
+        .summary-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13.5px; color: #4a3b42; }
+        .summary-row strong { color: #1f1a1d; font-weight: 700; }
+        .summary-row strong.free-value { color: #166534; font-weight: 800; }
+        
+        .total-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid #f1edef; font-size: 16px; font-weight: 800; color: #1f1a1d; }
+        .total-row strong { font-size: 20px; color: #64172f; font-weight: 900; }
+        
+        .secure { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 20px; padding: 12px; border-radius: 10px; background: #faf9f9; color: #8a7a81; font-size: 12px; font-weight: 600; }
       `}</style>
     </main>
   );
