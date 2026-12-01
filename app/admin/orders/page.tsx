@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "../../../lib/supabase/supabase-client"; // আপনার পাথ অনুযায়ী ঠিক করে নিন
+import { supabase } from "../../../lib/supabase/supabase-client"; 
 import DailyPackingPlan from "../../../components/admin/daily-packing-plan";
 
 // Bangladesh time helpers and resilient order-item parsing.
@@ -87,7 +87,7 @@ function isOrderPackingDone(order: any) {
   return items.length > 0 && items.every((item: any) => item?.packingDone === true);
 }
 
-// ✨ ডিস্ট্রিক্ট লিস্ট (প্রয়োজন অনুযায়ী আপনি বাড়াতে পারেন)
+// ✨ ডিস্ট্রিক্ট লিস্ট
 const districts = ["ঢাকা", "চট্টগ্রাম", "রাজশাহী", "খুলনা", "বরিশাল", "সিলেট", "রংপুর", "ময়মনসিংহ", "কুমিল্লা", "নারায়ণগঞ্জ", "গাজীপুর", "টাঙ্গাইল", "নরসিংদী", "মুন্সিগঞ্জ", "মানিকগঞ্জ", "কিশোরগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "রাজবাড়ী", "শরীয়তপুর", "কক্সবাজার", "ব্রাহ্মণবাড়িয়া", "চাঁদপুর", "ফেনী", "নোয়াখালী", "লক্ষ্মীপুর", "খাগড়াছড়ি", "রাঙামাটি", "বান্দরবান", "নাটোর", "নওগাঁ", "চাঁপাইনবাবগঞ্জ", "পাবনা", "সিরাজগঞ্জ", "বগুড়া", "জয়পুরহাট", "দিনাজপুর", "ঠাকুরগাঁও", "পঞ্চগড়", "কুড়িগ্রাম", "লালমনিরহাট", "নীলফামারী", "গাইবান্ধা", "যশোর", "সাতক্ষীরা", "বাগেরহাট", "ঝিনাইদহ", "মাগুরা", "নড়াইল", "কুষ্টিয়া", "চুয়াডাঙ্গা", "মেহেরপুর", "ভোলা", "পটুয়াখালী", "পিরোজপুর", "বরগুনা", "ঝালকাঠি", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "জামালপুর", "শেরপুর", "নেত্রকোনা"];
 
 export default function OrdersPage() {
@@ -127,6 +127,9 @@ export default function OrdersPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [manualCart, setManualCart] = useState<any[]>([]);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+
+  // ✨ Mobile Sidebar State
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const getAdminToken = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -218,9 +221,7 @@ export default function OrdersPage() {
         setSelectedOrder(updatedOrder);
         setOrders((previous) => previous.map((item) => item.id === updatedOrder.id ? updatedOrder : item));
       }
-      alert(`Steadfast booking সফল হয়েছে।
-Consignment ID: ${result.consignment_id}
-Tracking Code: ${result.tracking_code}`);
+      alert(`Steadfast booking সফল হয়েছে।\nConsignment ID: ${result.consignment_id}\nTracking Code: ${result.tracking_code}`);
     } catch (error: any) {
       alert(error?.message || "Courier booking করা যায়নি।");
     } finally {
@@ -261,9 +262,6 @@ Tracking Code: ${result.tracking_code}`);
 
     setPackingBusyOrderId(order.id);
     try {
-      // Avoid asking PostgREST to serialize the UPDATE response as one JSON
-      // object. When RLS hides the returned row, .single() turns an otherwise
-      // valid update into the 406 "Cannot coerce..." error.
       const { error: updateError } = await supabase
         .from("orders")
         .update({ items: updatedItems })
@@ -271,8 +269,6 @@ Tracking Code: ${result.tracking_code}`);
 
       if (updateError) throw updateError;
 
-      // Read back the saved value so RLS/no matching row is reported clearly,
-      // while avoiding the single-object coercion on the PATCH response.
       const { data, error: verifyError } = await supabase
         .from("orders")
         .select("items")
@@ -535,7 +531,6 @@ Tracking Code: ${result.tracking_code}`);
     const term = searchCode.trim();
 
     try {
-      // ১. প্রথমে প্রোডাক্ট কোড অথবা নাম দিয়ে সার্চ করা হচ্ছে
       let { data, error } = await supabase
         .from("products")
         .select("*")
@@ -543,7 +538,6 @@ Tracking Code: ${result.tracking_code}`);
         .limit(1)
         .maybeSingle();
 
-      // ২. যদি কোড বা নাম দিয়ে না পাওয়া যায়, তবে চেক করা হচ্ছে এটি কোনো UUID (ID) কি না
       if (!data && !error) {
         const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(term);
         if (isUUID) {
@@ -579,7 +573,6 @@ Tracking Code: ${result.tracking_code}`);
       return;
     }
 
-    // দাম বের করার লজিক
     let unitPrice = 0;
     if (product.price_type === "single") {
       unitPrice = product.single_discount_price ?? product.single_price;
@@ -626,7 +619,6 @@ Tracking Code: ${result.tracking_code}`);
     try {
       const finalDeliveryType = manualForm.district === "ঢাকা" ? "insideDhaka" : "outsideDhaka";
 
-      // আপনার আগের API তে রিকোয়েস্ট পাঠানো হচ্ছে
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -657,7 +649,6 @@ Tracking Code: ${result.tracking_code}`);
       setManualForm({ name: "", phone: "", district: "", upazila: "", address: "", note: "" });
       setManualCart([]);
       
-      // অর্ডার লিস্ট রিফ্রেশ করা
       const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
       setOrders(data ?? []);
 
@@ -668,7 +659,6 @@ Tracking Code: ${result.tracking_code}`);
     }
   };
 
-  // Manual Cart Calculations
   const manualSubtotal = manualCart.reduce((sum, item) => sum + item.totalPrice, 0);
   const hasFreeDelivery = manualCart.some(item => item.isFreeDelivery);
   const manualDeliveryCharge = hasFreeDelivery ? 0 : (manualForm.district === "ঢাকা" ? 110 : 130);
@@ -676,7 +666,10 @@ Tracking Code: ${result.tracking_code}`);
 
   return (
     <div className="admin-page">
-      <aside className="sidebar">
+      {/* মোবাইল সাইডবার ওভারলে */}
+      <div className={`sidebar-overlay ${isSidebarOpen ? "open" : ""}`} onClick={() => setIsSidebarOpen(false)} />
+
+      <aside className={`sidebar ${isSidebarOpen ? "open" : ""}`}>
         <div className="brand">
           <div className="logo">SC</div>
           <div>
@@ -699,9 +692,15 @@ Tracking Code: ${result.tracking_code}`);
 
       <main className="main-content">
         <div className="top-header">
-          <div>
-            <div className="eyebrow">SAREE CRAFTLINE</div>
-            <h1>Orders</h1>
+          <div className="header-left">
+            {/* ✨ মোবাইলের জন্য হ্যামবার্গার মেনু বাটন */}
+            <button className="mobile-menu-btn" onClick={() => setIsSidebarOpen(true)}>
+              ☰
+            </button>
+            <div>
+              <div className="eyebrow">SAREE CRAFTLINE</div>
+              <h1>Orders</h1>
+            </div>
           </div>
           <button className="manual-order-btn" onClick={() => setIsManualModalOpen(true)}>
             ＋ Manual Order
@@ -767,7 +766,7 @@ Tracking Code: ${result.tracking_code}`);
           <div className="filter-toolbar">
             <div className="search-box">
               <span>⌕</span>
-              <input type="text" placeholder="Order ID / Order Number / Customer / Phone দিয়ে সার্চ..." value={search} onChange={(event) => setSearch(event.target.value)} />
+              <input type="text" placeholder="Order ID / Order Number / Customer / Phone..." value={search} onChange={(event) => setSearch(event.target.value)} />
               {search && <button type="button" className="clear-search" onClick={() => setSearch("")}>×</button>}
             </div>
             <select className="filter-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by order status">
@@ -910,7 +909,8 @@ Tracking Code: ${result.tracking_code}`);
             )}
           </section>
 
-          <aside className="order-details-pane">
+          {/* ✨ মোবাইলে অর্ডার ডিটেইলস পুরো স্ক্রিন জুড়ে পপআপ হিসেবে ওপেন হবে */}
+          <aside className={`order-details-pane ${selectedOrder ? "is-open-mobile" : ""}`}>
             {selectedOrder ? (
               <div className="details-card">
                 <div className="details-header">
@@ -1203,7 +1203,11 @@ Tracking Code: ${result.tracking_code}`);
         * { box-sizing: border-box; }
 
         .admin-page { min-height: 100vh; display: flex; background: radial-gradient(circle at top left, #f8f7f7 0%, #f8f5f7 40%, #f4f1f5 100%); color: #29232a; font-family: "Inter", sans-serif; -webkit-font-smoothing: antialiased; }
-        .sidebar { width: 230px; min-height: 100vh; background: linear-gradient(180deg, #251c22 0%, #1a1318 55%, #150f14 100%); color: white; padding: 22px 15px; position: fixed; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column; z-index: 10; }
+        
+        .sidebar { width: 230px; min-height: 100vh; background: linear-gradient(180deg, #251c22 0%, #1a1318 55%, #150f14 100%); color: white; padding: 22px 15px; position: fixed; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column; z-index: 10; transition: transform 0.3s ease; }
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+
         .brand { display: flex; align-items: center; gap: 11px; padding: 0 6px 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
         .logo { width: 43px; height: 43px; border-radius: 13px; background: linear-gradient(135deg, #64172f, #64172f); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
         .brand-name { font-size: 13px; font-weight: 800; margin-bottom: 3px; }
@@ -1216,8 +1220,13 @@ Tracking Code: ${result.tracking_code}`);
         .menu-icon { width: 18px; text-align: center; font-size: 15px; }
         .sidebar-bottom { margin-top: auto; padding-top: 20px; }
         .view-store { height: 42px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #d7cdd4; text-decoration: none; font-size: 11px; font-weight: 700; }
-        .main-content { margin-left: 230px; width: calc(100% - 230px); padding: 32px 27px 50px; min-height: 100vh; }
+
+        .main-content { margin-left: 230px; width: calc(100% - 230px); padding: 32px 27px 50px; min-height: 100vh; transition: 0.3s ease; }
+        
         .top-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .mobile-menu-btn { display: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #e5dfe1; background: #fff; color: #64172f; font-size: 20px; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        
         .eyebrow { color: #64172f; font-size: 9px; letter-spacing: 1.7px; font-weight: 900; margin-bottom: 6px; }
         h1 { margin: 0; font-size: 29px; font-weight: 900; }
         
@@ -1249,10 +1258,11 @@ Tracking Code: ${result.tracking_code}`);
         .order-card:hover { border-color: #a98290; background: #ffffff; box-shadow: 0 5px 16px rgba(55,35,47,.055); }
         .order-card.active { border-color: #64172f; box-shadow: 0 4px 12px rgba(84, 17, 38, 0.15); transform: translateX(2px); }
         .order-summary-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; }
+        .order-summary-info { display: grid; gap: 4px; flex: 1; min-width: 0; }
         .order-summary-info .order-number { display: block; margin-bottom: 2px; font-size: 11px; color: #64172f; font-weight: 800; }
         .order-summary-info > strong { display: block; color: #392f35; font-size: 13px; font-weight: 900; }
         .fraud-mini-text { display: block; font-size: 10px; color: #888; margin-top: 4px; font-weight: 600; }
-        .order-summary-right { display: flex; align-items: center; gap: 10px; }
+        .order-summary-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
         .order-summary-total { color: #64172f; font-size: 14px; font-weight: 900; }
         .order-packing-entry-btn { min-width: 68px; border: 1px solid #e5dfe1; background: #f8f7f7; color: #64172f; border-radius: 8px; padding: 7px 10px; font-size: 10px; font-weight: 900; cursor: pointer; white-space: nowrap; }
         .order-packing-entry-btn:hover { background: #f8f7f7; }
@@ -1363,28 +1373,6 @@ Tracking Code: ${result.tracking_code}`);
         .proceed-btn { padding: 10px 20px; border-radius: 8px; border: none; background: #64172f; color: white; cursor: pointer; font-weight: 700; }
         .proceed-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        @media (max-width: 1200px) { .split-layout { grid-template-columns: 1fr 400px; } }
-        @media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .split-layout { grid-template-columns: 1fr; } .order-details-pane { position: static; max-height: none; } }
-        @media (max-width: 760px) { 
-          .sidebar { width: 72px; padding: 18px 9px; } 
-          .brand { justify-content: center; } 
-          .brand > div:last-child, .menu-title, .menu-item span:last-child, .view-store { display: none; } 
-          .menu-item { justify-content: center; padding: 0; } 
-          .main-content { margin-left: 72px; width: calc(100% - 72px); } 
-          .top-header { flex-direction: column; align-items: flex-start; gap: 10px; } 
-        }
-        @media (max-width: 500px) { 
-          .stats-grid { grid-template-columns: 1fr; } 
-          .order-summary-row { flex-direction: column; align-items: flex-start; gap: 10px; } 
-          .order-summary-right { width: 100%; justify-content: space-between; } 
-          .fraud-main-content { flex-direction: column; } 
-          .fraud-bottom-boxes { grid-template-columns: 1fr; } 
-          .search-input-group { flex-direction: column; } 
-          .add-controls { flex-direction: column; align-items: flex-start; } 
-          .add-btn { margin-left: 0; width: 100%; }
-          .input-grid { grid-template-columns: 1fr; }
-        }
-
         /* Order filters, product thumbnails, customer history and delete controls */
         .filter-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 155px 145px 145px; gap: 10px; align-items: center; }
         .filter-select, .custom-date-row input { height: 44px; min-width: 0; border: 1px solid #e5dfe1; border-radius: 11px; background: #fff; color: #4b3b43; padding: 0 12px; outline: none; font-size: 12px; font-weight: 700; }
@@ -1458,10 +1446,7 @@ Tracking Code: ${result.tracking_code}`);
         .order-product-price small { color: #9b8d95; font-size: 8px; }
         .details-header { align-items: center; }
         .details-header > div:last-child { flex-shrink: 0; }
-        @media (max-width: 1050px) { .filter-toolbar { grid-template-columns: 1fr 1fr; } .filter-toolbar .search-box { grid-column: 1 / -1; } }
-        @media (max-width: 760px) { .filter-toolbar { grid-template-columns: 1fr; } .filter-toolbar .search-box { grid-column: auto; } .order-summary-row { align-items: stretch; } .order-summary-right { align-items: center; } .order-date-banner strong { font-size: 15px; } }
-        @media (max-width: 500px) { .history-order-row { align-items: flex-start; } .order-product-card { gap: 7px; } .order-product-image { width: 48px; height: 58px; flex-basis: 48px; } .order-product-info strong { font-size: 10px; } .order-product-price strong { font-size: 10px; } .custom-date-row { display: grid; grid-template-columns: 1fr 1fr; } .reset-filter-btn { grid-column: 1 / -1; } }
-
+        
         .orders-load-error { display: grid; gap: 5px; margin-bottom: 14px; padding: 13px 16px; border: 1px solid #f8f7f7; border-radius: 12px; background: #f8f7f7; color: #8e2935; font-size: 12px; }
         .orders-load-error small { color: #96666c; font-size: 10px; }
         .courier-summary-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; padding: 16px 19px; border: 1px solid #e5dfe1; border-radius: 15px; background: linear-gradient(105deg, #fff, #f8f7f7); box-shadow: 0 4px 15px rgba(45,25,38,.03); }
@@ -1501,9 +1486,152 @@ Tracking Code: ${result.tracking_code}`);
         .return-request-btn { justify-self: start; border: 1px solid #a98290; background: #f8f7f7; color: #64172f; }
         .return-request-box > small { color: #9b8d95; font-size: 9px; line-height: 1.45; }
         .return-result { display: grid; gap: 4px; padding: 9px; border: 1px solid #b9e5d1; border-radius: 8px; background: #f1fbf5; color: #286c4b; font-size: 10px; }
-        @media (max-width: 760px) { .courier-summary-card { align-items: flex-start; flex-direction: column; } .courier-summary-value { width: 100%; justify-content: space-between; } }
-        @media (max-width: 430px) { .courier-id-grid { grid-template-columns: 1fr; } }
 
+        /* =========================================
+           ✨ MOBILE RESPONSIVE OVERRIDES
+        ========================================= */
+        @media (max-width: 1200px) { 
+          .split-layout { grid-template-columns: 1fr 400px; } 
+        }
+        
+        @media (max-width: 1000px) { 
+          .stats-grid { grid-template-columns: repeat(2, 1fr); } 
+          .split-layout { grid-template-columns: 1fr; } 
+        }
+        
+        @media (max-width: 900px) {
+          /* সাইডবার স্লাইড মেনু */
+          .sidebar { transform: translateX(-100%); width: 250px; z-index: 1000; }
+          .sidebar.open { transform: translateX(0); }
+          .sidebar-overlay { display: block; }
+          
+          /* মেইন কন্টেন্ট ফুল উইডথ */
+          .main-content { margin-left: 0; width: 100%; padding: 16px 12px 50px; }
+          
+          /* মোবাইল হেডার */
+          .mobile-menu-btn { display: flex; }
+          .top-header { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
+          .header-left { display: flex; align-items: center; gap: 12px; }
+          .manual-order-btn { width: 100%; justify-content: center; display: flex; }
+
+          /* ফিল্টার বার */
+          .filter-toolbar { grid-template-columns: 1fr; gap: 10px; }
+
+          /* অর্ডার ডিটেইলস প্যানেল (মোবাইলে ফুল স্ক্রিন পপআপ) */
+          .order-details-pane { display: none; }
+          .order-details-pane.is-open-mobile {
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 1001;
+            background: #f8f7f7;
+            padding: 12px;
+            overflow-y: auto;
+            max-height: none;
+            min-height: 100dvh;
+          }
+          .details-card {
+            border-radius: 16px;
+            height: auto;
+            min-height: 100%;
+            border: 1px solid #e5dfe1;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+          }
+          .details-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #fff;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid #eee;
+            padding: 16px;
+          }
+          .details-content { padding: 16px; }
+
+          /* অর্ডার লিস্ট */
+          .orders-list { padding: 10px; gap: 8px; }
+          .order-summary-row { flex-direction: column; align-items: flex-start; gap: 12px; padding: 12px; }
+          .order-summary-right { width: 100%; justify-content: space-between; }
+          
+          /* কার্ডের ভেতরের জিনিসপত্র */
+          .order-history-heading { flex-direction: column; align-items: flex-start; gap: 4px; }
+          .order-history-heading > b { align-self: flex-start; }
+          .fraud-main-content { flex-direction: column; align-items: flex-start; gap: 16px; }
+          .fraud-bottom-boxes { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+          /* ম্যানুয়াল অর্ডার মডাল ফুল স্ক্রিন */
+          .modal-overlay { padding: 0; }
+          .manual-modal { 
+            width: 100vw; 
+            height: 100dvh; 
+            max-width: 100vw; 
+            max-height: 100dvh; 
+            border-radius: 0; 
+          }
+          .modal-header { 
+            padding: 16px; 
+            position: sticky; 
+            top: 0; 
+            z-index: 10; 
+            border-bottom: 1px solid #eee; 
+          }
+          .modal-body { padding: 16px; }
+          .input-grid { grid-template-columns: 1fr; }
+          .modal-footer { 
+            padding: 16px; 
+            position: sticky; 
+            bottom: 0; 
+            z-index: 10; 
+            border-top: 1px solid #eee; 
+          }
+          .add-controls { flex-direction: column; align-items: flex-start; }
+          .add-btn { margin-left: 0; width: 100%; margin-top: 10px; }
+          .custom-date-row { display: grid; grid-template-columns: 1fr 1fr; }
+          .reset-filter-btn { grid-column: 1 / -1; }
+
+          /* ইমেজ প্রিভিউ ফুল স্ক্রিন */
+          .image-preview-dialog { 
+            width: 100vw; 
+            height: 100dvh; 
+            max-width: 100vw; 
+            max-height: 100dvh; 
+            padding: 0; 
+            border-radius: 0; 
+            background: #000; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .image-preview-dialog img { 
+            max-width: 100vw; 
+            max-height: 100dvh; 
+            border-radius: 0; 
+            object-fit: contain; 
+          }
+          .image-preview-caption { 
+            position: absolute; 
+            bottom: 20px; 
+            color: #fff; 
+            background: rgba(0,0,0,0.5); 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+          }
+          .image-preview-close { 
+            top: 16px; 
+            right: 16px; 
+            background: rgba(255,255,255,0.2); 
+            color: #fff; 
+            width: 36px; 
+            height: 36px; 
+          }
+          
+          .courier-summary-card { flex-direction: column; align-items: flex-start; }
+          .courier-summary-value { width: 100%; justify-content: space-between; }
+          .courier-id-grid { grid-template-columns: 1fr; }
+        }
       `}</style>
     </div>
   );
