@@ -802,7 +802,7 @@ export default function OrdersPage() {
           <div className="filter-result-line">Showing <strong>{filteredOrders.length}</strong> of <strong>{orders.length}</strong> orders</div>
         </div>
 
-        <div className="split-layout">
+        <div className={`split-layout ${selectedOrder ? "has-selected-order" : ""}`}>
           <section className="management-card order-list-pane">
             <div className="card-header">
               <div><div className="section-label">ORDER MANAGEMENT</div><h2>All Orders</h2></div>
@@ -918,7 +918,15 @@ export default function OrdersPage() {
                   <div style={{ display: "flex", gap: "8px" }}>
                     <button className="edit-details" onClick={handleEditClick} title="Edit Order">✏️</button>
                     <button className="delete-details" onClick={() => void handleDeleteOrder(selectedOrder)} disabled={deletingOrderId === selectedOrder.id} title="Delete Order">{deletingOrderId === selectedOrder.id ? "..." : "🗑"}</button>
-                    <button className="close-details" onClick={() => setSelectedOrder(null)}>×</button>
+                    <button
+                        className="close-details"
+                        onClick={() => setSelectedOrder(null)}
+                        type="button"
+                        aria-label="Back to order list"
+                      >
+                        <span className="details-close-icon">×</span>
+                        <span className="details-back-label">← Orders</span>
+                      </button>
                   </div>
                 </div>
                 <div className="details-content">
@@ -1631,6 +1639,386 @@ export default function OrdersPage() {
           .courier-summary-card { flex-direction: column; align-items: flex-start; }
           .courier-summary-value { width: 100%; justify-content: space-between; }
           .courier-id-grid { grid-template-columns: 1fr; }
+        }
+      `}</style>
+
+      <style>{`
+        /* Mobile-first refinement: compact spacing, clear hierarchy and comfortable touch targets. */
+        .admin-page {
+          width: 100%;
+          min-width: 0;
+          overflow-x: clip;
+        }
+        .admin-page button,
+        .admin-page input,
+        .admin-page select,
+        .admin-page textarea {
+          -webkit-tap-highlight-color: transparent;
+        }
+        .details-back-label { display: none; }
+
+        @media (max-width: 900px) {
+          .admin-page { display: block; }
+          .admin-page .main-content {
+            width: 100%;
+            margin-left: 0;
+            padding: 18px 14px calc(36px + env(safe-area-inset-bottom));
+          }
+          .admin-page .top-header {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+          }
+          .admin-page .header-left { min-width: 0; gap: 10px; }
+          .admin-page .mobile-menu-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            font-size: 19px;
+          }
+          .admin-page .eyebrow { margin-bottom: 3px; font-size: 8px; letter-spacing: 1.4px; }
+          .admin-page h1 { font-size: 25px; line-height: 1.1; }
+          .admin-page .manual-order-btn {
+            width: auto;
+            min-height: 42px;
+            padding: 0 14px;
+            border-radius: 12px;
+            font-size: 11px;
+            white-space: nowrap;
+            box-shadow: 0 3px 10px rgba(84,17,38,.16);
+          }
+
+          .admin-page .stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+          }
+          .admin-page .stat-card {
+            min-width: 0;
+            min-height: 82px;
+            padding: 12px;
+            gap: 10px;
+            border-radius: 15px;
+            box-shadow: 0 3px 12px rgba(45,25,38,.035);
+          }
+          .admin-page .stat-icon {
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            border-radius: 12px;
+            font-size: 17px;
+          }
+          .admin-page .stat-label { font-size: 7px; line-height: 1.35; letter-spacing: .8px; }
+          .admin-page .stat-value { font-size: 21px; line-height: 1.1; }
+
+          .admin-page .courier-summary-card {
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding: 14px;
+            border-radius: 15px;
+          }
+          .admin-page .courier-summary-copy { min-width: 0; }
+          .admin-page .courier-summary-copy strong { font-size: 13px; }
+          .admin-page .courier-summary-copy small { font-size: 10px; line-height: 1.45; }
+          .admin-page .courier-summary-value {
+            width: auto;
+            flex: 0 0 auto;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 7px;
+          }
+          .admin-page .courier-summary-value > strong { font-size: 17px; }
+          .admin-page .courier-summary-value .refresh-fraud-btn {
+            min-height: 34px;
+            padding: 0 9px;
+            font-size: 9px;
+            white-space: nowrap;
+          }
+
+          .admin-page .search-card {
+            margin-bottom: 14px;
+            padding: 12px;
+            border-radius: 15px;
+          }
+          .admin-page .filter-toolbar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+          }
+          .admin-page .search-box {
+            grid-column: 1 / -1;
+            min-width: 0;
+            height: 46px;
+            padding: 0 12px;
+            border-radius: 12px;
+          }
+          .admin-page .search-box input { min-width: 0; font-size: 14px; }
+          .admin-page .filter-select {
+            width: 100%;
+            min-width: 0;
+            height: 42px;
+            padding: 0 9px;
+            border-radius: 10px;
+            font-size: 11px;
+          }
+          .admin-page .filter-result-line { margin-top: 10px; font-size: 10px; }
+          .admin-page .custom-date-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+          .admin-page .custom-date-row label { min-width: 0; }
+          .admin-page .custom-date-row input { width: 100%; min-width: 0; }
+
+          .admin-page .split-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+            align-items: stretch;
+          }
+          .admin-page .management-card { min-width: 0; border-radius: 16px; }
+          .admin-page .card-header { align-items: center; gap: 8px; padding: 14px; }
+          .admin-page .card-header h2 { font-size: 16px; }
+          .admin-page .order-count { flex: 0 0 auto; padding: 6px 9px; font-size: 10px; }
+          .admin-page .orders-list { padding: 10px; gap: 9px; }
+          .admin-page .order-card { border-radius: 13px; box-shadow: 0 2px 8px rgba(45,25,38,.035); }
+          .admin-page .order-summary-row {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            padding: 12px;
+          }
+          .admin-page .order-summary-info { gap: 5px; }
+          .admin-page .order-summary-info .order-number { font-size: 11px; overflow-wrap: anywhere; }
+          .admin-page .order-summary-info > strong { font-size: 14px; }
+          .admin-page .order-card-date { font-size: 10px; }
+          .admin-page .order-card-consignment { width: 100%; padding: 9px 10px; }
+          .admin-page .order-card-consignment strong { font-size: 14px; }
+          .admin-page .order-contact-actions { gap: 7px; }
+          .admin-page .order-contact-number { font-size: 11px; }
+          .admin-page .order-call-btn,
+          .admin-page .order-copy-phone,
+          .admin-page .order-call-done-btn {
+            min-height: 34px;
+            padding: 5px 10px;
+            font-size: 10px;
+          }
+          .admin-page .mini-product { width: 42px; height: 42px; border-radius: 9px; }
+          .admin-page .piece-count { font-size: 10px; }
+          .admin-page .order-summary-right {
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid #f1ebee;
+          }
+          .admin-page .order-card-status { margin-right: auto; }
+          .admin-page .order-card-status .status-badge { margin: 0; }
+          .admin-page .order-summary-total { font-size: 15px; }
+          .admin-page .order-packing-entry-btn {
+            min-height: 36px;
+            min-width: 74px;
+            padding: 7px 12px;
+            border-radius: 9px;
+            font-size: 11px;
+          }
+          .admin-page .delete-order-btn,
+          .admin-page .order-expand-icon { width: 34px; height: 34px; border-radius: 9px; }
+          .admin-page .empty-state { padding: 28px 16px; }
+
+          /* On phones, order details become a normal page section, not a floating popup. */
+          .admin-page .split-layout.has-selected-order .order-list-pane { display: none; }
+          .admin-page .order-details-pane { display: none; }
+          .admin-page .order-details-pane.is-open-mobile {
+            display: block;
+            position: static;
+            inset: auto;
+            z-index: auto;
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            max-height: none;
+            overflow: visible;
+            padding: 0;
+            margin: 0;
+            background: transparent;
+          }
+          .admin-page .details-card {
+            width: 100%;
+            height: auto;
+            min-height: 0;
+            overflow: visible;
+            border: 1px solid #e9e1e5;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(45,25,38,.045);
+          }
+          .admin-page .details-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 14px;
+            border-radius: 16px 16px 0 0;
+            box-shadow: 0 2px 8px rgba(45,25,38,.035);
+          }
+          .admin-page .details-header h2 { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+          .admin-page .details-order-num { font-size: 10px; overflow-wrap: anywhere; }
+          .admin-page .details-header > div:last-child { display: flex; gap: 6px !important; }
+          .admin-page .edit-details,
+          .admin-page .delete-details { width: 36px; height: 36px; border-radius: 10px; font-size: 14px; }
+          .admin-page .close-details {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            min-width: 78px;
+            height: 36px;
+            padding: 0 10px;
+            border: 1px solid #eadde3;
+            border-radius: 10px;
+            background: #fff7fa;
+            color: #64172f;
+            font-size: 11px;
+            font-weight: 800;
+          }
+          .admin-page .details-close-icon { display: none; }
+          .admin-page .details-back-label { display: inline; white-space: nowrap; }
+          .admin-page .details-content { padding: 13px; overflow: visible; }
+          .admin-page .details-content > .status-badge { margin-bottom: 10px; }
+          .admin-page .order-grid { gap: 10px; }
+          .admin-page .order-date-banner { padding: 13px; border-radius: 12px; }
+          .admin-page .order-date-banner strong { font-size: 16px; }
+          .admin-page .courier-order-panel,
+          .admin-page .order-history-panel,
+          .admin-page .fraud-panel,
+          .admin-page .order-info-block,
+          .admin-page .order-items,
+          .admin-page .order-price-summary { border-radius: 12px; }
+          .admin-page .courier-order-panel { padding: 12px; }
+          .admin-page .courier-order-heading { align-items: flex-start; }
+          .admin-page .courier-id-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .admin-page .courier-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .admin-page .courier-primary-link,
+          .admin-page .courier-action-btn,
+          .admin-page .courier-book-btn,
+          .admin-page .return-request-btn { min-height: 40px; padding: 8px; font-size: 10px; text-align: center; }
+          .admin-page .order-product-card { gap: 9px; }
+          .admin-page .order-product-image { width: 54px; height: 62px; flex-basis: 54px; }
+          .admin-page .order-product-price strong { font-size: 12px; }
+          .admin-page .fraud-main-content { flex-direction: row; align-items: center; gap: 15px; margin-bottom: 15px; }
+          .admin-page .donut-container { width: 88px; height: 88px; flex: 0 0 88px; }
+          .admin-page .donut-inner { width: 58px; height: 58px; }
+          .admin-page .fraud-legend { flex-wrap: wrap; gap: 8px; }
+          .admin-page .fraud-bottom-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+          .admin-page .info-box { min-width: 0; padding: 9px; }
+          .admin-page .box-value { font-size: 16px; }
+          .admin-page .order-history-heading { flex-direction: row; align-items: center; }
+          .admin-page .order-history-heading > b { align-self: auto; }
+          .admin-page .history-order-row { min-height: 58px; }
+
+          /* Manual order stays a full-screen form, with a clear fixed action bar. */
+          .admin-page .modal-overlay { padding: 0; align-items: stretch; }
+          .admin-page .manual-modal {
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            max-height: 100%;
+            border-radius: 0;
+            padding-bottom: env(safe-area-inset-bottom);
+          }
+          .admin-page .modal-header { position: sticky; top: 0; z-index: 15; padding: 14px 16px; }
+          .admin-page .modal-header h2 { font-size: 16px; }
+          .admin-page .modal-body { padding: 13px; }
+          .admin-page .form-section { margin-bottom: 12px; padding: 13px; border-radius: 12px; }
+          .admin-page .input-grid { grid-template-columns: 1fr; gap: 9px; }
+          .admin-page .input-grid input,
+          .admin-page .input-grid select,
+          .admin-page .input-grid textarea,
+          .admin-page .product-search-box input { min-height: 44px; font-size: 16px; }
+          .admin-page .product-search-box { gap: 7px; }
+          .admin-page .product-search-box button { min-width: 76px; min-height: 44px; padding: 0 12px; }
+          .admin-page .add-controls { flex-direction: row; align-items: center; gap: 10px; }
+          .admin-page .add-btn { width: 100%; min-height: 42px; margin: 0; }
+          .admin-page .modal-footer {
+            position: sticky;
+            bottom: 0;
+            z-index: 15;
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            padding: 11px 13px calc(11px + env(safe-area-inset-bottom));
+            background: rgba(255,255,255,.97);
+            backdrop-filter: blur(10px);
+          }
+          .admin-page .cancel-btn,
+          .admin-page .proceed-btn { min-height: 44px; padding: 10px; }
+
+          /* Image preview remains focused and easy to dismiss. */
+          .admin-page .image-preview-backdrop { padding: 12px; }
+          .admin-page .image-preview-dialog {
+            width: 100%;
+            max-width: 100%;
+            max-height: 90dvh;
+            padding: 12px;
+            border-radius: 14px;
+          }
+          .admin-page .image-preview-dialog img { max-width: 100%; max-height: 78dvh; border-radius: 8px; }
+          .admin-page .image-preview-caption { position: static; color: #51414a; background: transparent; padding: 4px 8px; }
+          .admin-page .image-preview-close { top: 7px; right: 7px; background: #251c22; color: #fff; }
+        }
+
+        @media (max-width: 480px) {
+          .admin-page .main-content { padding-left: 11px; padding-right: 11px; }
+          .admin-page .top-header { gap: 8px; }
+          .admin-page .mobile-menu-btn { width: 38px; height: 38px; }
+          .admin-page h1 { font-size: 23px; }
+          .admin-page .manual-order-btn { min-height: 39px; padding: 0 10px; font-size: 10px; }
+          .admin-page .stat-card { min-height: 76px; padding: 10px; gap: 8px; }
+          .admin-page .stat-icon { width: 34px; height: 34px; flex-basis: 34px; font-size: 15px; }
+          .admin-page .stat-value { font-size: 19px; }
+          .admin-page .courier-summary-card { align-items: flex-start; }
+          .admin-page .courier-summary-value > strong { font-size: 15px; }
+          .admin-page .courier-summary-value .refresh-fraud-btn { font-size: 8px; }
+          .admin-page .card-header { padding: 12px; }
+          .admin-page .order-count { font-size: 9px; padding: 5px 7px; }
+          .admin-page .orders-list { padding: 8px; }
+          .admin-page .order-summary-row { padding: 10px; }
+          .admin-page .order-contact-actions { gap: 5px; }
+          .admin-page .order-call-btn,
+          .admin-page .order-copy-phone,
+          .admin-page .order-call-done-btn { padding: 5px 8px; font-size: 9px; }
+          .admin-page .courier-id-grid { grid-template-columns: 1fr 1fr; }
+          .admin-page .courier-actions { grid-template-columns: 1fr 1fr; }
+          .admin-page .fraud-main-content { align-items: flex-start; }
+          .admin-page .donut-container { width: 76px; height: 76px; flex-basis: 76px; }
+          .admin-page .donut-inner { width: 50px; height: 50px; }
+          .admin-page .fraud-legend-container { min-width: 0; }
+          .admin-page .legend-item { font-size: 10px; }
+          .admin-page .fraud-bottom-boxes { grid-template-columns: 1fr 1fr; }
+          .admin-page .info-box { gap: 7px; padding: 8px; }
+          .admin-page .box-icon { font-size: 15px; }
+          .admin-page .box-label { font-size: 8px; }
+          .admin-page .box-value { font-size: 14px; }
+          .admin-page .order-history-heading { align-items: flex-start; }
+          .admin-page .order-history-heading strong { font-size: 11px; }
+        }
+
+        @media (max-width: 360px) {
+          .admin-page .filter-toolbar { grid-template-columns: 1fr; }
+          .admin-page .search-box { grid-column: auto; }
+          .admin-page .stats-grid { gap: 7px; }
+          .admin-page .stat-card { padding: 8px; gap: 6px; }
+          .admin-page .stat-label { font-size: 6px; }
+          .admin-page .courier-summary-card { flex-direction: column; }
+          .admin-page .courier-summary-value { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+          .admin-page .details-header { flex-wrap: wrap; }
+          .admin-page .details-header > div:first-child { flex: 1 1 100%; }
+          .admin-page .details-header > div:last-child { margin-left: auto; }
         }
       `}</style>
     </div>
