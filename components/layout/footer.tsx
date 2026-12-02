@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="footer-grid">
           <div>
             <h3>Saree Craftline</h3>
-            <p>সুন্দর, মানসম্মত ও আকর্ষণীয় শাড়ির অনলাইন শপ।</p>
+            <p>রুচিশীল শাড়ির সংগ্রহে আপনার বিশ্বস্ত অনলাইন ঠিকানা।</p>
           </div>
 
           <div>

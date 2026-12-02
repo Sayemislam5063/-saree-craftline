@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "../components/cart/cart-provider";
@@ -33,6 +33,11 @@ export default function HomePage() {
   const [isHovering3D, setIsHovering3D] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+
+  // ✨ নতুন: ড্র্যাগ (স্লাইড) করার জন্য স্টেট
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartXRef = useRef(0);
+  const hasDraggedRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -111,11 +116,54 @@ export default function HomePage() {
 
   const topProductsFor3D = [...products].slice(0, 5);
 
+  // ✨ অটো-স্লাইড (ড্র্যাগ করার সময় বন্ধ থাকবে)
   useEffect(() => {
-    if (topProductsFor3D.length <= 1 || isHovering3D) return;
+    if (topProductsFor3D.length <= 1 || isHovering3D || isDragging) return;
     const interval = setInterval(() => setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length), 3500);
     return () => clearInterval(interval);
-  }, [topProductsFor3D.length, isHovering3D]);
+  }, [topProductsFor3D.length, isHovering3D, isDragging]);
+
+  // ✨ পয়েন্টার ড্র্যাগ ইভেন্ট
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    setIsDragging(true);
+    setIsHovering3D(true); // মাউস ড্র্যাগের সময় হোভার স্টেট অন রাখা
+    dragStartXRef.current = e.clientX;
+    hasDraggedRef.current = false;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging) return;
+    const delta = e.clientX - dragStartXRef.current;
+    if (Math.abs(delta) > 10) {
+      hasDraggedRef.current = true;
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    setIsHovering3D(false); // মাউস ছেড়ে দিলে আগের অবস্থায় ফেরা
+
+    if (hasDraggedRef.current) {
+      const delta = e.clientX - dragStartXRef.current;
+      if (delta > 50) {
+        // ডান দিকে স্লাইড -> Prev
+        setCurrent3DIndex((prev) => (prev - 1 + topProductsFor3D.length) % topProductsFor3D.length);
+      } else if (delta < -50) {
+        // বাম দিকে স্লাইড -> Next
+        setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length);
+      }
+    }
+  };
+
+  // ✨ ড্র্যাগ করার পর ভুল ক্লিক আটকানোর জন্য
+  const handleClickCapture = (e: React.MouseEvent) => {
+    if (hasDraggedRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
   function handleCardClick(index: number, position: string, productId: string) {
     if (position === "active") router.push(`/products/${productId}`);
@@ -154,7 +202,18 @@ export default function HomePage() {
       {topProductsFor3D.length > 0 && (
         <section className="section" style={{ paddingTop: 12, paddingBottom: 0 }}>
           <div className="container">
-            <div className="slider-3d-wrapper" onMouseEnter={() => setIsHovering3D(true)} onMouseLeave={() => setIsHovering3D(false)}>
+            <div 
+              className="slider-3d-wrapper" 
+              onMouseEnter={() => setIsHovering3D(true)} 
+              onMouseLeave={() => setIsHovering3D(false)}
+              // ✨ ড্র্যাগ ইভেন্টগুলো যুক্ত করা হলো
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              onClickCapture={handleClickCapture}
+              onDragStart={(e) => e.preventDefault()}
+            >
               <div className="slider-3d-container">
                 {topProductsFor3D.map((product, index) => {
                   let position = "hidden";
@@ -194,7 +253,7 @@ export default function HomePage() {
                       }}
                     >
                       <div className="slider-3d-image-wrap">
-                        {imageUrl ? <img src={imageUrl} alt={product.name} /> : <div className="slider-no-image">👗</div>}
+                        {imageUrl ? <img src={imageUrl} alt={product.name} draggable={false} /> : <div className="slider-no-image">👗</div>}
                         <span className="slider-product-badge">✦ {badge}</span>
                         <button
                           type="button"
@@ -288,7 +347,6 @@ export default function HomePage() {
       </div>
 
       <style jsx>{`
-        /* ✨ এখানে ব্যাকগ্রাউন্ড সম্পূর্ণ সাদা করা হয়েছে */
         .site { min-height: 100vh; background: #ffffff; color: #201a1d; font-family: "Inter", sans-serif; }
         .container { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
         .section { padding: 34px 0; }
@@ -298,14 +356,27 @@ export default function HomePage() {
         .section-text { margin: 8px 0 0; color: #88757d; font-size: 13px; text-align: center; }
         .all-products-button { padding: 24px 0 40px; text-align: center; }
 
-        .slider-3d-wrapper { position: relative; height: 530px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0 0 4px; perspective: 1400px; overflow: hidden; }
+        .slider-3d-wrapper { 
+          position: relative; height: 530px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0 0 4px; perspective: 1400px; overflow: hidden; 
+          /* ✨ মাউস ও টাচ ড্র্যাগের জন্য */
+          touch-action: pan-y;
+          user-select: none;
+          cursor: grab;
+        }
+        .slider-3d-wrapper:active { cursor: grabbing; }
+
         .slider-3d-container { position: relative; width: 100%; height: 460px; transform-style: preserve-3d; display: flex; justify-content: center; align-items: center; }
         .slider-3d-card { position: absolute; width: clamp(290px, 34vw, 400px); height: 450px; border-radius: 23px; overflow: hidden; background: #fff; cursor: pointer; border: 1px solid #e5dfe1; box-shadow: 0 12px 32px rgba(47, 24, 33, .1); transform-origin: center; transition: transform .7s cubic-bezier(.22,.75,.25,1), box-shadow .3s ease, opacity .5s ease; }
+        
+        /* ✨ ইমেজ ড্র্যাগ ব্লক */
+        .slider-3d-image-wrap img { pointer-events: none; -webkit-user-drag: none; }
+
         .slider-3d-card.active { transform: translateX(0) translateZ(0) scale(1); z-index: 10; opacity: 1; box-shadow: 0 24px 60px rgba(47, 24, 33, .2); }
         .slider-3d-card.prev { transform: translateX(-270px) translateZ(-110px) rotateY(20deg) scale(.88); z-index: 5; opacity: .96; }
         .slider-3d-card.next { transform: translateX(270px) translateZ(-110px) rotateY(-20deg) scale(.88); z-index: 5; opacity: .96; }
         .slider-3d-card.far-prev { transform: translateX(-500px) translateZ(-220px) rotateY(30deg) scale(.74); z-index: 1; opacity: .8; }
         .slider-3d-card.far-next { transform: translateX(500px) translateZ(-220px) rotateY(-30deg) scale(.74); z-index: 1; opacity: .8; }
+        
         .slider-3d-image-wrap { height: 62%; width: 100%; position: relative; overflow: hidden; background: #f8f7f7; }
         .slider-3d-image-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
         .slider-3d-card.active:hover .slider-3d-image-wrap img { transform: scale(1.035); }
