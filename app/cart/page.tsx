@@ -32,6 +32,7 @@ export default function CartPage() {
             align-items: center;
             justify-content: center;
             padding: 40px 16px;
+            min-height: 70vh;
           }
           .empty-cart-box {
             width: min(480px, 100%);
@@ -142,7 +143,7 @@ export default function CartPage() {
                     </div>
                     <div className="unit-price">৳ {price.toLocaleString("bn-BD")}</div>
 
-                    {/* QUANTITY CONTROLS (Mobile: Bottom Left) */}
+                    {/* QUANTITY CONTROLS */}
                     <div className="qty-control">
                       <button
                         type="button"
@@ -164,7 +165,7 @@ export default function CartPage() {
                     </div>
                   </div>
 
-                  {/* RIGHT SIDE (Desktop: Top Right, Mobile: Bottom Right) */}
+                  {/* RIGHT SIDE */}
                   <div className="item-right">
                     <button
                       type="button"
@@ -220,7 +221,7 @@ export default function CartPage() {
 
         .cart-page {
           min-height: 75vh;
-          padding: 30px 16px 70px;
+          padding: 30px 16px 100px; /* মোবাইলে যাতে নিচে লুকিয়ে না যায় তাই প্যাডিং বাড়ানো হয়েছে */
           background: radial-gradient(circle at top left, rgba(125, 51, 85, 0.04), transparent 40%), #faf9f9;
           font-family: "Inter", sans-serif;
           -webkit-font-smoothing: antialiased;
@@ -465,11 +466,13 @@ export default function CartPage() {
           padding: 22px;
           box-shadow: 0 8px 30px rgba(60, 30, 45, 0.05);
           animation: fadeUp 0.5s ease-out backwards;
+          margin-bottom: 40px; /* মোবাইলে নিচে স্পেস রাখার জন্য */
         }
         @media (min-width: 900px) {
           .order-summary {
             position: sticky;
             top: 90px;
+            margin-bottom: 0;
           }
         }
 
@@ -520,26 +523,26 @@ export default function CartPage() {
           font-weight: 900;
         }
 
-        /* ============ NEW ELEGANT BUTTONS ============ */
+        /* ============ 100% ROBUST MOBILE BUTTONS ============ */
         .checkout-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
+          display: block;
           width: 100%;
-          min-height: 52px;
-          border-radius: 16px;
-          background: linear-gradient(135deg, #7D3355, #3f0d20);
-          color: #fff;
+          height: 52px;
+          line-height: 52px;
+          text-align: center;
+          border-radius: 14px;
+          background: linear-gradient(135deg, #7D3355, #3f0d20) !important;
+          color: #ffffff !important;
           text-decoration: none;
-          font-size: 15px;
+          font-size: 16px;
           font-weight: 800;
           box-shadow: 0 8px 24px rgba(125, 51, 85, 0.25);
-          transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: all 0.3s ease;
           position: relative;
           overflow: hidden;
+          z-index: 10;
+          margin-bottom: 12px;
         }
-        /* বাটনের ওপর দিয়ে আলো যাওয়ার ইফেক্ট */
         .checkout-btn::before {
           content: "";
           position: absolute;
@@ -550,9 +553,10 @@ export default function CartPage() {
           background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.25), transparent);
           transform: skewX(-20deg);
           transition: left 0.6s ease;
+          z-index: -1; /* টেক্সটের নিচে রাখার জন্য */
         }
         .checkout-btn:hover {
-          transform: translateY(-3px) scale(1.02);
+          transform: translateY(-3px);
           box-shadow: 0 12px 28px rgba(125, 51, 85, 0.4);
         }
         .checkout-btn:hover::before {
@@ -560,24 +564,23 @@ export default function CartPage() {
         }
 
         .continue-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
+          display: block;
           width: 100%;
-          min-height: 50px;
-          margin-top: 12px;
-          border-radius: 16px;
+          height: 50px;
+          line-height: 46px; /* বর্ডারের জন্য ২ পিক্সেল কম */
+          text-align: center;
+          border-radius: 14px;
           border: 2px solid #e8dce1;
-          background: #fff;
-          color: #64172f;
+          background: #ffffff !important;
+          color: #64172f !important;
           text-decoration: none;
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 800;
           transition: all 0.25s ease;
+          z-index: 10;
         }
         .continue-btn:hover {
-          background: #fdfafb;
+          background: #fdfafb !important;
           border-color: #64172f;
           transform: translateY(-2px);
           box-shadow: 0 6px 16px rgba(100, 23, 47, 0.08);
