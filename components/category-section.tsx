@@ -24,7 +24,6 @@ export default function CategorySection({
   const [itemsPerView, setItemsPerView] = useState(4);
   const [isMobile, setIsMobile] = useState(false);
 
-  // ✨ ড্র্যাগ (স্লাইড) করার জন্য স্টেট
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const dragStartXRef = useRef(0);
@@ -34,7 +33,6 @@ export default function CategorySection({
     const handleResize = () => {
       const mobile = window.innerWidth <= 768;
       setItemsPerView(mobile ? 2 : 4);
-      // মোবাইল বা টাচ ডিভাইস কিনা চেক করা
       setIsMobile(mobile || window.matchMedia("(pointer: coarse)").matches);
     };
     handleResize();
@@ -48,22 +46,17 @@ export default function CategorySection({
     ? [...categoryProducts, ...categoryProducts.slice(0, itemsPerView)]
     : categoryProducts;
 
-  // ✨ ৬ সেকেন্ড পর পর অটো স্লাইড হবে
   useEffect(() => {
     if (!shouldSlide || isDragging) return;
-
     const interval = setInterval(() => {
       setIsTransitioning(true);
       setCurrentIndex((prev) => prev + 1);
     }, 6000);
-
     return () => clearInterval(interval);
   }, [shouldSlide, currentIndex, isDragging]);
 
-  // শেষে পৌঁছালে শুরুতে ফিরে যাবে
   useEffect(() => {
     if (!shouldSlide) return;
-
     if (currentIndex >= categoryProducts.length) {
       const timeout = setTimeout(() => {
         setIsTransitioning(false);
@@ -80,7 +73,7 @@ export default function CategorySection({
     }
   }, [isTransitioning]);
 
-  // ✨ পিসিতে অ্যারো বাটন ক্লিক হ্যান্ডলার
+  // ✨ অ্যারো বাটন হ্যান্ডলার
   const handleNext = () => {
     if (currentIndex < categoryProducts.length) {
       setIsTransitioning(true);
@@ -95,11 +88,8 @@ export default function CategorySection({
     }
   };
 
-  // ✨ ম্যানুয়াল ড্র্যাগ ইভেন্ট (শুধুমাত্র মোবাইলের জন্য)
   const handlePointerDown = (e: React.PointerEvent) => {
-    // পিসিতে মাউস ড্র্যাগ বন্ধ রাখার জন্য
     if (e.pointerType !== "touch") return;
-    
     setIsDragging(true);
     dragStartXRef.current = e.clientX;
     hasDraggedRef.current = false;
@@ -108,14 +98,10 @@ export default function CategorySection({
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || e.pointerType !== "touch") return;
-    
     const delta = e.clientX - dragStartXRef.current;
-    
-    // ১০ পিক্সেলের বেশি ড্র্যাগ হলে তবেই কার্ড স্লাইড হবে
     if (Math.abs(delta) > 10) {
       hasDraggedRef.current = true;
     }
-    
     if (hasDraggedRef.current) {
       setDragOffset(delta);
     }
@@ -123,22 +109,15 @@ export default function CategorySection({
 
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!isDragging || e.pointerType !== "touch") return;
-    
     setIsDragging(false);
     const threshold = 50;
-    
     if (hasDraggedRef.current) {
-      if (dragOffset < -threshold) {
-        handleNext();
-      } else if (dragOffset > threshold) {
-        handlePrev();
-      }
+      if (dragOffset < -threshold) handleNext();
+      else if (dragOffset > threshold) handlePrev();
     }
-    
     setDragOffset(0);
   };
 
-  // ড্র্যাগ করার সময় ভুল ক্লিক আটকানোর জন্য
   const handleClickCapture = (e: React.MouseEvent) => {
     if (hasDraggedRef.current) {
       e.preventDefault();
@@ -188,9 +167,13 @@ export default function CategorySection({
 
       {/* ============ PRODUCT SLIDER ============ */}
       <div className="slider-wrapper">
-        {/* ✨ পিসির জন্য বাম অ্যারো বাটন */}
+        {/* বাম অ্যারো বাটন */}
         {!isMobile && shouldSlide && (
-          <button className="slider-nav-btn left" onClick={handlePrev} aria-label="Previous">
+          <button 
+            className={`slider-nav-btn left ${currentIndex === 0 ? "disabled" : ""}`} 
+            onClick={handlePrev} 
+            aria-label="Previous"
+          >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
         )}
@@ -216,9 +199,13 @@ export default function CategorySection({
           </div>
         </div>
 
-        {/* ✨ পিসির জন্য ডান অ্যারো বাটন */}
+        {/* ডান অ্যারো বাটন */}
         {!isMobile && shouldSlide && (
-          <button className="slider-nav-btn right" onClick={handleNext} aria-label="Next">
+          <button 
+            className="slider-nav-btn right" 
+            onClick={handleNext} 
+            aria-label="Next"
+          >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         )}
@@ -228,7 +215,8 @@ export default function CategorySection({
         .section {
           padding: 34px 0;
           position: relative;
-          overflow: hidden;
+          /* ✨ overflow: hidden সরানো হয়েছে যাতে অ্যারো বাটন কাটা না পড়ে */
+          overflow: visible; 
         }
 
         /* ============ HEADER ============ */
@@ -293,38 +281,44 @@ export default function CategorySection({
         }
         .see-all:hover { animation: none; transform: translateY(-3px) !important; box-shadow: 0 14px 28px rgba(84, 17, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important; }
 
-        /* ============ SLIDER NAVIGATION ARROWS (PC) ============ */
+        /* ============ SLIDER NAVIGATION ARROWS ============ */
         .slider-wrapper {
           position: relative;
+          padding: 0 10px; /* অ্যারো বাটনের জন্য জায়গা */
         }
 
         .slider-nav-btn {
           position: absolute;
           top: 50%;
           transform: translateY(-50%);
-          z-index: 10;
+          z-index: 20;
           width: 44px;
           height: 44px;
           border-radius: 50%;
           background: #ffffff;
-          border: 1px solid #e5dce0;
+          border: 1px solid #f1edef;
           color: #64172f;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(84, 17, 38, 0.15);
+          box-shadow: 0 4px 15px rgba(84, 17, 38, 0.15);
           transition: all 0.2s ease;
         }
-        .slider-nav-btn:hover {
+        .slider-nav-btn:hover:not(.disabled) {
           background: #fdfafb;
           transform: translateY(-50%) scale(1.1);
-          box-shadow: 0 6px 16px rgba(84, 17, 38, 0.25);
+          box-shadow: 0 6px 20px rgba(84, 17, 38, 0.25);
+        }
+        .slider-nav-btn.disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+          background: #f8f7f7;
         }
         .slider-nav-btn.left { left: -22px; }
         .slider-nav-btn.right { right: -22px; }
 
-        /* ============ SLIDER STYLES ============ */
+        /* ============ SLIDER TRACK ============ */
         .slider-viewport {
           overflow: hidden;
           width: 100%;
@@ -352,7 +346,7 @@ export default function CategorySection({
           -webkit-user-drag: none;
         }
 
-        /* ✨ ProductGrid গ্রিড ফিক্স (ফেভারিট আইকন লম্বা হওয়া বন্ধ করতে) */
+        /* ✨ ProductGrid গ্রিড ফিক্স */
         .slide-item > :global(div) {
           display: grid !important;
           grid-template-columns: 1fr !important;
@@ -372,9 +366,11 @@ export default function CategorySection({
           align-items: center !important;
           justify-content: center !important;
           border-radius: 50% !important;
+          background: rgba(255, 255, 255, 0.9) !important;
+          border: 1px solid #f1edef !important;
         }
 
-        /* হার্ট SVG লুকানো */
+        /* মূল হার্ট SVG সম্পূর্ণ হাইড */
         .slide-item :global(.favorite-btn svg),
         .slide-item :global(.wishlist-btn svg),
         .slide-item :global(button[aria-label*="Favorite"] svg) {
@@ -406,6 +402,7 @@ export default function CategorySection({
           
           /* মোবাইলে অ্যারো বাটন লুকানো */
           .slider-nav-btn { display: none !important; }
+          .slider-wrapper { padding: 0; }
         }
       `}</style>
     </section>
