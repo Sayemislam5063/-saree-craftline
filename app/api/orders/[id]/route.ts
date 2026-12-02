@@ -4,6 +4,7 @@ import { verifyAdminRequest } from "../../../../lib/supabase/verify-admin";
 import {
   checkSteadfastFraud,
   createSteadfastBooking,
+  formatSteadfastRecipientAddress,
 } from "../../../../lib/steadfast/client";
 
 export const runtime = "nodejs";
@@ -209,10 +210,9 @@ export async function POST(
 
   const customerName = String(order.customer_name ?? "").trim();
   const customerPhone = String(order.phone ?? "").trim();
-  const customerAddress = [order.address, order.upazila, order.district]
-    .filter((part) => typeof part === "string" && part.trim() !== "")
-    .map((part) => String(part).trim())
-    .join(", ");
+  const customerAddress = String(order.address ?? "").trim();
+  const customerUpazila = String(order.upazila ?? "").trim();
+  const customerDistrict = String(order.district ?? "").trim();
   const orderTotal = Number(order.total);
 
   if (
@@ -221,6 +221,26 @@ export async function POST(
   ) {
     return NextResponse.json(
       { success: false, message: "অর্ডারের নাম, ফোন, ঠিকানা বা মোট টাকা সঠিক নয়।" },
+      { status: 400 },
+    );
+  }
+
+  let steadfastRecipientAddress: string;
+  try {
+    steadfastRecipientAddress = formatSteadfastRecipientAddress(
+      customerAddress,
+      customerUpazila,
+      customerDistrict,
+    );
+  } catch (addressError) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          addressError instanceof Error
+            ? addressError.message
+            : "Steadfast-এর জন্য ঠিকানাটি সঠিক নয়।",
+      },
       { status: 400 },
     );
   }
@@ -271,7 +291,7 @@ export async function POST(
       invoice: String(order.order_number),
       recipient_name: customerName,
       recipient_phone: customerPhone,
-      recipient_address: customerAddress,
+      recipient_address: steadfastRecipientAddress,
       cod_amount: order.payment_method === "cod" ? orderTotal : 0,
       note: typeof order.note === "string" ? order.note.slice(0, 200) : "",
       item_description: itemDescription || "Saree order",

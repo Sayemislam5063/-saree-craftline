@@ -33,6 +33,40 @@ export type SteadfastBookingInput = {
   item_description?: string;
 };
 
+/**
+ * Steadfast's create_order API accepts one recipient_address field only.
+ * Keep the user's detailed address and append the selected Thana/Upazila
+ * and District explicitly so the courier sees all three in that field.
+ */
+export function formatSteadfastRecipientAddress(
+  address: string,
+  upazila: string,
+  district: string,
+): string {
+  const cleanAddress = String(address ?? "").trim();
+  const cleanUpazila = String(upazila ?? "").trim();
+  const cleanDistrict = String(district ?? "").trim();
+
+  const locationParts = [
+    cleanUpazila ? `Thana/Upazila: ${cleanUpazila}` : "",
+    cleanDistrict ? `District: ${cleanDistrict}` : "",
+  ].filter(Boolean);
+  const locationText = locationParts.join(", ");
+  const separator = cleanAddress && locationText ? ", " : "";
+  const combined = `${cleanAddress}${separator}${locationText}`;
+
+  if (!cleanAddress) {
+    throw new Error("গ্রাহকের পূর্ণ ঠিকানা পাওয়া যায়নি।");
+  }
+  if (combined.length > 250) {
+    throw new Error(
+      `পূর্ণ ঠিকানা, উপজেলা/থানা ও জেলা মিলিয়ে ${combined.length} অক্ষর হয়েছে। Steadfast-এর 250 অক্ষরের সীমার মধ্যে ঠিকানাটি সংক্ষিপ্ত করুন।`,
+    );
+  }
+
+  return combined;
+}
+
 export type SteadfastBookingResult = {
   consignmentId: string;
   trackingCode: string;
