@@ -520,46 +520,67 @@ export default function CartPage() {
           font-weight: 900;
         }
 
-        /* Buttons */
+        /* ============ NEW ELEGANT BUTTONS ============ */
         .checkout-btn {
           display: flex;
           align-items: center;
           justify-content: center;
+          gap: 8px;
           width: 100%;
-          min-height: 50px;
-          border-radius: 14px;
-          background: linear-gradient(135deg, #64172f, #3f0d20);
+          min-height: 52px;
+          border-radius: 16px;
+          background: linear-gradient(135deg, #7D3355, #3f0d20);
           color: #fff;
           text-decoration: none;
           font-size: 15px;
           font-weight: 800;
-          box-shadow: 0 8px 20px rgba(100, 23, 47, 0.2);
-          transition: all 0.2s ease;
+          box-shadow: 0 8px 24px rgba(125, 51, 85, 0.25);
+          transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+          position: relative;
+          overflow: hidden;
+        }
+        /* বাটনের ওপর দিয়ে আলো যাওয়ার ইফেক্ট */
+        .checkout-btn::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -100%;
+          width: 50%;
+          height: 100%;
+          background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.25), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.6s ease;
         }
         .checkout-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 12px 24px rgba(100, 23, 47, 0.3);
+          transform: translateY(-3px) scale(1.02);
+          box-shadow: 0 12px 28px rgba(125, 51, 85, 0.4);
+        }
+        .checkout-btn:hover::before {
+          left: 150%;
         }
 
         .continue-btn {
           display: flex;
           align-items: center;
           justify-content: center;
+          gap: 8px;
           width: 100%;
-          min-height: 48px;
-          margin-top: 10px;
-          border-radius: 14px;
-          border: 1px solid #e5dce0;
+          min-height: 50px;
+          margin-top: 12px;
+          border-radius: 16px;
+          border: 2px solid #e8dce1;
           background: #fff;
           color: #64172f;
           text-decoration: none;
-          font-size: 13px;
-          font-weight: 700;
-          transition: all 0.2s ease;
+          font-size: 14px;
+          font-weight: 800;
+          transition: all 0.25s ease;
         }
         .continue-btn:hover {
-          background: #faf9f9;
-          border-color: #d5c4cd;
+          background: #fdfafb;
+          border-color: #64172f;
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(100, 23, 47, 0.08);
         }
       `}</style>
     </main>
