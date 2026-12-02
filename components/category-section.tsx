@@ -279,7 +279,7 @@ export default function CategorySection({
         }
         .see-all:hover { animation: none; transform: translateY(-3px) !important; box-shadow: 0 14px 28px rgba(84, 17, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important; }
 
-        /* ============ SLIDER NAVIGATION ARROWS (Only Arrow, No Background) ============ */
+        /* ============ SLIDER NAVIGATION ARROWS ============ */
         .slider-wrapper {
           position: relative;
           padding: 0 10px; 
@@ -290,9 +290,9 @@ export default function CategorySection({
           top: 50%;
           transform: translateY(-50%);
           z-index: 20;
-          background: transparent; /* ব্যাকগ্রাউন্ড রিমুভ */
-          border: none; /* বর্ডার রিমুভ */
-          box-shadow: none; /* শ্যাডো রিমুভ */
+          background: transparent;
+          border: none;
+          box-shadow: none;
           color: #64172f;
           display: flex;
           align-items: center;
@@ -351,39 +351,13 @@ export default function CategorySection({
         }
 
         /* ====================================================
-           ✨ ফেভারিট বাটন ফিক্স (শুধুমাত্র স্টার থাকবে, হার্ট থাকবে না)
+           ✨ ফেভারিট বাটন সম্পূর্ণ রিমুভ করা হলো (লুকানো হলো)
         ==================================================== */
-        /* ভেতরের সমস্ত কিছু (SVG, Path, Span) হাইড করে দেওয়া হলো */
-        .slide-item :global(.favorite-btn) > *,
-        .slide-item :global(.wishlist-btn) > *,
-        .slide-item :global(button[aria-label*="Favorite"]) > * {
-          display: none !important;
-        }
-
-        /* বাটনের ব্যাকগ্রাউন্ড রিসেট */
         .slide-item :global(.favorite-btn),
         .slide-item :global(.wishlist-btn),
-        .slide-item :global(button[aria-label*="Favorite"]) {
-          display: flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          width: 32px !important;
-          height: 32px !important;
-          border-radius: 50% !important;
-          background: rgba(255, 255, 255, 0.85) !important;
-          border: 1px solid #e5dce0 !important;
-          padding: 0 !important;
-        }
-
-        /* Pseudo-element দিয়ে শুধুমাত্র স্টার আইকন বসানো */
-        .slide-item :global(.favorite-btn)::before,
-        .slide-item :global(.wishlist-btn)::before,
-        .slide-item :global(button[aria-label*="Favorite"])::before {
-          content: "★" !important;
-          color: #64172f !important;
-          font-size: 18px !important;
-          line-height: 1 !important;
-          display: block !important;
+        .slide-item :global(button[aria-label*="Favorite"]),
+        .slide-item :global(button[aria-label*="Wishlist"]) {
+          display: none !important;
         }
 
         /* ============ RESPONSIVE ============ */
