@@ -7,6 +7,7 @@ import { useCart } from "../components/cart/cart-provider";
 import CategorySlider from "../components/categories/category-slider";
 import CategorySection from "../components/category-section";
 import { supabase } from "../lib/supabase/supabase-client";
+import { getOptimizedCloudinaryUrl } from "../lib/cloudinary/url";
 
 type HomeCategory = {
   id: string; name: string; slug: string; description: string; imageUrl: string; isActive: boolean;
@@ -63,7 +64,7 @@ export default function HomePage() {
       ]);
 
       const loadedCategories = (categoriesResult.data ?? []).map((category: any) => ({
-        id: category.id, name: category.name, slug: category.slug, description: "", imageUrl: category.image_url ?? "", isActive: category.is_active ?? true,
+        id: category.id, name: category.name, slug: category.slug, description: "", imageUrl: getOptimizedCloudinaryUrl(category.image_url ?? "", 480), isActive: category.is_active ?? true,
       }));
 
       let loadedProducts: HomeProduct[] = (productsResult.data ?? []).map((product: any) => {
@@ -76,7 +77,7 @@ export default function HomePage() {
           id: product.id, name: product.name, slug: product.id, description: product.description ?? "",
           price_type: product.price_type,
           categoryId: product.category_id ?? "", categoryName: category?.name ?? "",
-          images: imageUrls.map((url: string, index: number) => ({ url, isThumbnail: index === Number(product.thumbnail_index ?? 0), alt: `${product.name} ${index + 1}` })),
+          images: imageUrls.map((url: string, index: number) => ({ url: getOptimizedCloudinaryUrl(url, 900), isThumbnail: index === Number(product.thumbnail_index ?? 0), alt: `${product.name} ${index + 1}` })),
           pricing: {
             withoutBlouse: isSingle ? Number(product.single_price ?? 0) : Number(product.without_blouse_price ?? 0),
             withBlouse: isSingle ? Number(product.single_price ?? 0) : Number(product.with_blouse_price ?? 0),

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import type { Product } from "../../types/product";
 import { supabase } from "../../lib/supabase/supabase-client";
 import { useCart } from "../cart/cart-provider";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 type ProductCardProps = {
   product: Product;
@@ -36,12 +37,12 @@ export default function ProductCard({
     "cart" | "order" | null
   >(null);
 
-  const thumbnail =
-    product.images.find(
-      (image) => image.isThumbnail,
-    )?.url ||
-    product.images[0]?.url ||
-    "";
+  const thumbnail = getOptimizedCloudinaryUrl(
+    product.images.find((image) => image.isThumbnail)?.url ||
+      product.images[0]?.url ||
+      "",
+    720,
+  );
 
   const pricing = product.pricing as {
     withoutBlouse: number;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 type ProductGalleryProps = {
   productName: string;
@@ -28,7 +29,7 @@ export default function ProductGallery({
       <div className="main-image">
         {currentImage ? (
           <img
-            src={currentImage}
+            src={getOptimizedCloudinaryUrl(currentImage, 1600)}
             alt={productName}
           />
         ) : (
@@ -61,7 +62,7 @@ export default function ProductGallery({
             >
               {image ? (
                 <img
-                  src={image}
+                  src={getOptimizedCloudinaryUrl(image, 420)}
                   alt={`${productName} ${index + 1}`}
                 />
               ) : (

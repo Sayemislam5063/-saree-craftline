@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Category } from "../../types/category";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 type CategoryBubbleProps = {
   category: Category;
@@ -17,7 +18,7 @@ export default function CategoryBubble({
       <div className="image-wrap">
         {category.imageUrl ? (
           <img
-            src={category.imageUrl}
+            src={getOptimizedCloudinaryUrl(category.imageUrl, 480)}
             alt={category.name}
             className="category-image"
           />

@@ -8,6 +8,7 @@ import { supabase } from "../../../lib/supabase/supabase-client";
 import { uploadToCloudinary } from "../../../lib/cloudinary/client";
 import { useCart } from "../../../components/cart/cart-provider";
 import ProductGallery from "../../../components/products/product-gallery";
+import { getOptimizedCloudinaryUrl } from "../../../lib/cloudinary/url";
 
 type BlouseOption = "withoutBlouse" | "withBlouse";
 
@@ -751,7 +752,7 @@ export default function ProductDetailsPage() {
                   <div className="review-image-row">
                     {reviewImages.map((img, index) => (
                       <div key={img} className="review-image-thumb">
-                        <img src={img} alt={`Review ${index + 1}`} />
+                        <img src={getOptimizedCloudinaryUrl(img, 360)} alt={`Review ${index + 1}`} />
                         <button type="button" className="review-image-remove" onClick={() => removeReviewImage(index)} aria-label="Remove image">×</button>
                       </div>
                     ))}
@@ -809,7 +810,7 @@ export default function ProductDetailsPage() {
                           <div className="review-images">
                             {review.images.map((img, idx) => (
                               <button key={`${review.id}-${idx}`} type="button" className="review-image-btn" onClick={() => setLightboxImage(img)}>
-                                <img src={img} alt={`Review image ${idx + 1}`} />
+                                <img src={getOptimizedCloudinaryUrl(img, 360)} alt={`Review image ${idx + 1}`} />
                               </button>
                             ))}
                           </div>
@@ -846,7 +847,7 @@ export default function ProductDetailsPage() {
                 return (
                   <Link href={`/products/${rp.id}`} key={rp.id} className="related-card">
                     <div className="related-img-box">
-                      {img ? <img src={img} alt={rp.name} /> : <div className="no-img">👗</div>}
+                      {img ? <img src={getOptimizedCloudinaryUrl(img, 520)} alt={rp.name} /> : <div className="no-img">👗</div>}
                     </div>
                     <div className="related-info">
                       <h3>{rp.name}</h3>
@@ -865,7 +866,7 @@ export default function ProductDetailsPage() {
       {lightboxImage && (
         <div className="lightbox" onClick={() => setLightboxImage(null)}>
           <button type="button" className="lightbox-close" onClick={() => setLightboxImage(null)} aria-label="Close">×</button>
-          <img src={lightboxImage} alt="Review" onClick={(e) => e.stopPropagation()} />
+          <img src={getOptimizedCloudinaryUrl(lightboxImage, 1600)} alt="Review" onClick={(e) => e.stopPropagation()} />
         </div>
       )}
 

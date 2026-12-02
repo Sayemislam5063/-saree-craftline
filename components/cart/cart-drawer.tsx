@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCart } from "./cart-provider";
 import { useRouter } from "next/navigation";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 type CartDrawerProps = {
   open: boolean;
@@ -81,9 +82,12 @@ export default function CartDrawer({
                     ? pricing.discountWithBlouse ?? pricing.withBlouse
                     : pricing.discountWithoutBlouse ?? pricing.discountPrice ?? pricing.withoutBlouse;
 
-                const thumbnail =
+                const thumbnail = getOptimizedCloudinaryUrl(
                   item.product.images.find((image: any) => image.isThumbnail)?.url ||
-                  item.product.images[0]?.url;
+                    item.product.images[0]?.url ||
+                    "",
+                  520,
+                );
 
                 return (
                   <div

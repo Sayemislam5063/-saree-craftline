@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { useCart } from "../../components/cart/cart-provider";
 import type { BlouseOption } from "../../types/cart";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 const GOOGLE_SHEET_WEB_APP_URL =
   "https://script.google.com/macros/s/AKfycbwiAzscsL8wCALvZBQeHNWWYuGpQIm67pLIaxzcoJmO4uprTX7OWxp6gyeo_pnOO4wBXw/exec";
@@ -575,7 +576,7 @@ export default function CheckoutPage() {
             <div className="items">
               {items.map((item) => {
                 const price = getItemPrice(item);
-                const thumbnail = item.product.images.find((image: any) => image.isThumbnail)?.url ?? item.product.images[0]?.url;
+                const thumbnail = getOptimizedCloudinaryUrl(item.product.images.find((image: any) => image.isThumbnail)?.url ?? item.product.images[0]?.url ?? "", 520);
                 const itemIsFree = (item.product as any).isFreeDelivery === true;
 
                 return (

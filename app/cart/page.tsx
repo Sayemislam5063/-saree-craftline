@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCart } from "../../components/cart/cart-provider";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 export default function CartPage() {
   const {
@@ -101,10 +102,12 @@ export default function CartPage() {
           {/* CART ITEMS */}
           <div className="cart-items">
             {items.map((item) => {
-              const image =
+              const image = getOptimizedCloudinaryUrl(
                 item.product.images.find((img: any) => img.isThumbnail)?.url ||
-                item.product.images[0]?.url ||
-                "";
+                  item.product.images[0]?.url ||
+                  "",
+                520,
+              );
                 
               const pricing = item.product.pricing as {
                 withoutBlouse: number;

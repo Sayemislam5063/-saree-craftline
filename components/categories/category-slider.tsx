@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 type Category = {
   id: string;
@@ -173,7 +174,7 @@ export default function CategorySlider({ categories }: { categories: Category[] 
               <Link href={`/category/${category.slug}`} className="category-card">
                 <div className="image-box">
                   {category.imageUrl ? (
-                    <img src={category.imageUrl} alt={category.name} draggable={false} />
+                    <img src={getOptimizedCloudinaryUrl(category.imageUrl, 480)} alt={category.name} draggable={false} />
                   ) : (
                     <div className="no-image">No Image</div>
                   )}
