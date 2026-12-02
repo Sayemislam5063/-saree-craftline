@@ -34,7 +34,7 @@ export default function HomePage() {
   const [hovered, setHovered] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
-  // ✨ নতুন: ড্র্যাগ (স্লাইড) করার জন্য স্টেট
+  // ✨ ড্র্যাগ (স্লাইড) করার জন্য স্টেট
   const [isDragging, setIsDragging] = useState(false);
   const dragStartXRef = useRef(0);
   const hasDraggedRef = useRef(false);
@@ -127,7 +127,7 @@ export default function HomePage() {
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     setIsDragging(true);
-    setIsHovering3D(true); // মাউস ড্র্যাগের সময় হোভার স্টেট অন রাখা
+    setIsHovering3D(true);
     dragStartXRef.current = e.clientX;
     hasDraggedRef.current = false;
   };
@@ -143,15 +143,13 @@ export default function HomePage() {
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!isDragging) return;
     setIsDragging(false);
-    setIsHovering3D(false); // মাউস ছেড়ে দিলে আগের অবস্থায় ফেরা
+    setIsHovering3D(false);
 
     if (hasDraggedRef.current) {
       const delta = e.clientX - dragStartXRef.current;
       if (delta > 50) {
-        // ডান দিকে স্লাইড -> Prev
         setCurrent3DIndex((prev) => (prev - 1 + topProductsFor3D.length) % topProductsFor3D.length);
       } else if (delta < -50) {
-        // বাম দিকে স্লাইড -> Next
         setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length);
       }
     }
@@ -168,15 +166,6 @@ export default function HomePage() {
   function handleCardClick(index: number, position: string, productId: string) {
     if (position === "active") router.push(`/products/${productId}`);
     else setCurrent3DIndex(index);
-  }
-
-  function toggleHomeFavorite(productId: string) {
-    const next = favoriteIds.includes(productId)
-      ? favoriteIds.filter((id) => id !== productId)
-      : [...favoriteIds, productId];
-    setFavoriteIds(next);
-    localStorage.setItem("saree-craftline-favorites", JSON.stringify(next));
-    window.dispatchEvent(new Event("saree-craftline-favorites-change"));
   }
 
   const getDotStyle = (idx: number): React.CSSProperties => {
@@ -206,7 +195,6 @@ export default function HomePage() {
               className="slider-3d-wrapper" 
               onMouseEnter={() => setIsHovering3D(true)} 
               onMouseLeave={() => setIsHovering3D(false)}
-              // ✨ ড্র্যাগ ইভেন্টগুলো যুক্ত করা হলো
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -227,7 +215,6 @@ export default function HomePage() {
                   const imageUrl = product.images.find((img) => img.isThumbnail)?.url || product.images[0]?.url || "";
                   const price = product.pricing.discountPrice || product.pricing.withoutBlouse;
                   const isHoveredCard = hovered === `card-${index}`;
-                  const isFavorite = favoriteIds.includes(product.id);
                   const badge = product.isBestSelling ? "Best Seller" : index === 0 ? "Featured" : index === 1 ? "Trending" : "New";
 
                   return (
@@ -255,17 +242,7 @@ export default function HomePage() {
                       <div className="slider-3d-image-wrap">
                         {imageUrl ? <img src={imageUrl} alt={product.name} draggable={false} /> : <div className="slider-no-image">👗</div>}
                         <span className="slider-product-badge">✦ {badge}</span>
-                        <button
-                          type="button"
-                          className={`slider-favorite ${isFavorite ? "is-favorite" : ""}`}
-                          aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            toggleHomeFavorite(product.id);
-                          }}
-                        >
-                          {isFavorite ? "♥" : "♡"}
-                        </button>
+                        {/* ❌ Love/Favorite বাটনটি এখান থেকে রিমুভ করা হয়েছে */}
                       </div>
                       <div className="slider-3d-info">
                         <h4>{product.name}</h4>
@@ -358,7 +335,6 @@ export default function HomePage() {
 
         .slider-3d-wrapper { 
           position: relative; height: 530px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0 0 4px; perspective: 1400px; overflow: hidden; 
-          /* ✨ মাউস ও টাচ ড্র্যাগের জন্য */
           touch-action: pan-y;
           user-select: none;
           cursor: grab;
@@ -368,7 +344,6 @@ export default function HomePage() {
         .slider-3d-container { position: relative; width: 100%; height: 460px; transform-style: preserve-3d; display: flex; justify-content: center; align-items: center; }
         .slider-3d-card { position: absolute; width: clamp(290px, 34vw, 400px); height: 450px; border-radius: 23px; overflow: hidden; background: #fff; cursor: pointer; border: 1px solid #e5dfe1; box-shadow: 0 12px 32px rgba(47, 24, 33, .1); transform-origin: center; transition: transform .7s cubic-bezier(.22,.75,.25,1), box-shadow .3s ease, opacity .5s ease; }
         
-        /* ✨ ইমেজ ড্র্যাগ ব্লক */
         .slider-3d-image-wrap img { pointer-events: none; -webkit-user-drag: none; }
 
         .slider-3d-card.active { transform: translateX(0) translateZ(0) scale(1); z-index: 10; opacity: 1; box-shadow: 0 24px 60px rgba(47, 24, 33, .2); }
@@ -382,9 +357,7 @@ export default function HomePage() {
         .slider-3d-card.active:hover .slider-3d-image-wrap img { transform: scale(1.035); }
         .slider-no-image { display: grid; width: 100%; height: 100%; place-items: center; font-size: 72px; }
         .slider-product-badge { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: #64172f; color: #fff; box-shadow: 0 6px 18px rgba(84,17,38,.2); font-size: 11px; font-weight: 850; letter-spacing: .02em; }
-        .slider-favorite { position: absolute; top: 16px; right: 16px; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.96); color: #64172f; box-shadow: 0 4px 14px rgba(30,15,20,.16); font-size: 25px; line-height: 1; cursor: pointer; transition: transform .2s ease, background .2s ease; }
-        .slider-favorite:hover { transform: scale(1.08); }
-        .slider-favorite.is-favorite { background: #64172f; color: #fff; }
+        
         .slider-3d-info { display: flex; height: 38%; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 12px 18px 14px; text-align: center; background: #fff; }
         .slider-3d-info h4 { max-width: 100%; margin: 0; color: #281c21; font-size: clamp(16px, 1.5vw, 21px); font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .slider-3d-info p { margin: 2px 0 0; color: #64172f; font-size: 22px; font-weight: 950; }
@@ -424,7 +397,6 @@ export default function HomePage() {
           .slider-3d-image-wrap { height: 57%; }
           .slider-3d-info { height: 43%; gap: 3px; padding: 8px 12px 10px; }
           .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }
-          .slider-favorite { top: 11px; right: 11px; width: 36px; height: 36px; font-size: 22px; }
           .slider-3d-info h4 { font-size: 16px; }
           .slider-3d-info p { font-size: 19px; }
           .slider-actions { width: min(100%, 300px); margin-top: 5px; }
