@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import type { Category } from "../types/category";
 import type { Product } from "../types/product";
@@ -23,7 +23,12 @@ export default function CategorySection({
   const [isTransitioning, setIsTransitioning] = useState(true);
   const [itemsPerView, setItemsPerView] = useState(4);
 
-  // ✨ স্ক্রিন সাইজ অনুযায়ী পিসিতে ৪টি এবং মোবাইলে ২টি কার্ড দেখাবে
+  // ✨ নতুন: ম্যানুয়াল ড্র্যাগিং এর জন্য স্টেট এবং রেফ
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const dragStartXRef = useRef(0);
+  const hasDraggedRef = useRef(false); // ইউজার সত্যিই ড্র্যাগ করেছে কিনা তা ট্র্যাক করতে
+
   useEffect(() => {
     const handleResize = () => {
       setItemsPerView(window.innerWidth <= 768 ? 2 : 4);
@@ -35,14 +40,13 @@ export default function CategorySection({
 
   const shouldSlide = categoryProducts.length > itemsPerView;
 
-  // ইনফিনিট লুপের জন্য কার্ড ক্লোন
   const displayProducts = shouldSlide
     ? [...categoryProducts, ...categoryProducts.slice(0, itemsPerView)]
     : categoryProducts;
 
-  // ✨ ৬ সেকেন্ড (৬০০০ মিলি সেকেন্ড) পর পর ১টি কার্ড স্লাইড হবে
+  // ✨ ৬ সেকেন্ড পর পর অটো স্লাইড হবে (যদি ইউজার ড্র্যাগ না করে)
   useEffect(() => {
-    if (!shouldSlide) return;
+    if (!shouldSlide || isDragging) return;
 
     const interval = setInterval(() => {
       setIsTransitioning(true);
@@ -50,7 +54,7 @@ export default function CategorySection({
     }, 6000);
 
     return () => clearInterval(interval);
-  }, [shouldSlide, currentIndex]);
+  }, [shouldSlide, currentIndex, isDragging]);
 
   // শেষে পৌঁছালে চুপিসারে শুরুতে ফিরে যাবে
   useEffect(() => {
@@ -72,9 +76,78 @@ export default function CategorySection({
     }
   }, [isTransitioning]);
 
+  // ✨ ম্যানুয়াল ড্র্যাগ ইভেন্ট হ্যান্ডলার (বাগ ফিক্সড)
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return; // শুধুমাত্র লেফট ক্লিক
+    
+    setIsDragging(true);
+    dragStartXRef.current = e.clientX;
+    hasDraggedRef.current = false;
+    setDragOffset(0);
+    // ❌ এখানে setPointerCapture ব্যবহার করা হয়নি, যাতে বাটনের ক্লিক নষ্ট না হয়
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging) return;
+    
+    const delta = e.clientX - dragStartXRef.current;
+    
+    // যদি ১০ পিক্সেলের বেশি ড্র্যাগ হয়, তবেই ধরা হবে যে ইউজার স্লাইড করতে চাচ্ছে
+    if (Math.abs(delta) > 10) {
+      hasDraggedRef.current = true;
+    }
+    
+    if (hasDraggedRef.current) {
+      setDragOffset(delta);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!isDragging) return;
+    
+    setIsDragging(false);
+    const threshold = 50; // ৫০ পিক্সেল ড্র্যাগ করলে কার্ড চেঞ্জ হবে
+    
+    if (hasDraggedRef.current) {
+      if (dragOffset < -threshold) {
+        // বাম দিকে স্লাইড
+        if (currentIndex < categoryProducts.length) {
+          setIsTransitioning(true);
+          setCurrentIndex((prev) => prev + 1);
+        }
+      } else if (dragOffset > threshold) {
+        // ডান দিকে স্লাইড
+        if (currentIndex > 0) {
+          setIsTransitioning(true);
+          setCurrentIndex((prev) => prev - 1);
+        }
+      }
+    }
+    
+    setDragOffset(0);
+  };
+
+  // ✨ ড্র্যাগ করার সময় বাটনে ক্লিক হয়ে গেলে সেটি আটকে দেওয়ার জন্য
+  const handleClickCapture = (e: React.MouseEvent) => {
+    if (hasDraggedRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
   if (!category.isActive || categoryProducts.length === 0) {
     return null;
   }
+
+  const trackStyle = isDragging
+    ? {
+        transform: `translateX(calc(-${currentIndex * (100 / itemsPerView)}% + ${dragOffset}px))`,
+        transition: "none",
+      }
+    : {
+        transform: `translateX(-${currentIndex * (100 / itemsPerView)}%)`,
+        transition: isTransitioning ? "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none",
+      };
 
   return (
     <section 
@@ -103,14 +176,16 @@ export default function CategorySection({
       </div>
 
       {/* ============ PRODUCT SLIDER ============ */}
-      <div className="slider-viewport">
-        <div
-          className="slider-track"
-          style={{
-            transform: `translateX(-${currentIndex * (100 / itemsPerView)}%)`,
-            transition: isTransitioning ? "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none",
-          }}
-        >
+      <div 
+        className="slider-viewport"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onClickCapture={handleClickCapture}
+        onDragStart={(e) => e.preventDefault()}
+      >
+        <div className="slider-track" style={trackStyle}>
           {displayProducts.map((product, index) => (
             <div
               className="slide-item"
@@ -282,28 +357,43 @@ export default function CategorySection({
           overflow: hidden;
           width: 100%;
           padding: 10px 0;
+          /* মোবাইলে স্লাইড করার জন্য */
+          touch-action: pan-y; 
+          user-select: none;
+          cursor: grab;
+        }
+
+        .slider-viewport:active {
+          cursor: grabbing;
         }
 
         .slider-track {
           display: flex;
           width: 100%;
+          will-change: transform; /* পারফরম্যান্স বাড়ানোর জন্য */
         }
 
         .slide-item {
-          /* itemsPerView অনুযায়ী কার্ডের সাইজ ঠিক হবে (পিসিতে ২৫%, মোবাইলে ৫০%) */
           flex: 0 0 calc(100% / var(--items-per-view));
           padding: 0 8px;
           box-sizing: border-box;
           min-width: 0;
         }
 
-        /* ✨ ম্যাজিক সিএসএস: ProductGrid-এর ভেতরের গ্রিড ভেঙে দেওয়া হলো, 
-           যাতে ১টি কার্ড পুরো জায়গা নিতে পারে এবং চিপসে না যায় */
+        /* ✨ ইমেজ ড্র্যাগ বন্ধ করার জন্য */
+        .slide-item :global(img) {
+          pointer-events: none;
+          user-select: none;
+          -webkit-user-drag: none;
+        }
+
+        /* ✨ ProductGrid-এর ভেতরের গ্রিড ভাঙার সময় যেন বাটন লম্বা না হয়ে যায় */
         .slide-item > :global(div) {
           display: block !important;
           width: 100% !important;
           max-width: 100% !important;
           grid-template-columns: none !important;
+          height: 100% !important; 
         }
 
         /* ============ RESPONSIVE ============ */
