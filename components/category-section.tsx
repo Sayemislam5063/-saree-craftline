@@ -73,7 +73,6 @@ export default function CategorySection({
     }
   }, [isTransitioning]);
 
-  // ✨ অ্যারো বাটন হ্যান্ডলার
   const handleNext = () => {
     if (currentIndex < categoryProducts.length) {
       setIsTransitioning(true);
@@ -167,14 +166,14 @@ export default function CategorySection({
 
       {/* ============ PRODUCT SLIDER ============ */}
       <div className="slider-wrapper">
-        {/* বাম অ্যারো বাটন */}
+        {/* বাম অ্যারো */}
         {!isMobile && shouldSlide && (
           <button 
             className={`slider-nav-btn left ${currentIndex === 0 ? "disabled" : ""}`} 
             onClick={handlePrev} 
             aria-label="Previous"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
         )}
 
@@ -199,14 +198,14 @@ export default function CategorySection({
           </div>
         </div>
 
-        {/* ডান অ্যারো বাটন */}
+        {/* ডান অ্যারো */}
         {!isMobile && shouldSlide && (
           <button 
             className="slider-nav-btn right" 
             onClick={handleNext} 
             aria-label="Next"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         )}
       </div>
@@ -215,7 +214,6 @@ export default function CategorySection({
         .section {
           padding: 34px 0;
           position: relative;
-          /* ✨ overflow: hidden সরানো হয়েছে যাতে অ্যারো বাটন কাটা না পড়ে */
           overflow: visible; 
         }
 
@@ -281,10 +279,10 @@ export default function CategorySection({
         }
         .see-all:hover { animation: none; transform: translateY(-3px) !important; box-shadow: 0 14px 28px rgba(84, 17, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important; }
 
-        /* ============ SLIDER NAVIGATION ARROWS ============ */
+        /* ============ SLIDER NAVIGATION ARROWS (Only Arrow, No Background) ============ */
         .slider-wrapper {
           position: relative;
-          padding: 0 10px; /* অ্যারো বাটনের জন্য জায়গা */
+          padding: 0 10px; 
         }
 
         .slider-nav-btn {
@@ -292,31 +290,30 @@ export default function CategorySection({
           top: 50%;
           transform: translateY(-50%);
           z-index: 20;
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          background: #ffffff;
-          border: 1px solid #f1edef;
+          background: transparent; /* ব্যাকগ্রাউন্ড রিমুভ */
+          border: none; /* বর্ডার রিমুভ */
+          box-shadow: none; /* শ্যাডো রিমুভ */
           color: #64172f;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          box-shadow: 0 4px 15px rgba(84, 17, 38, 0.15);
+          padding: 10px;
           transition: all 0.2s ease;
         }
         .slider-nav-btn:hover:not(.disabled) {
-          background: #fdfafb;
-          transform: translateY(-50%) scale(1.1);
-          box-shadow: 0 6px 20px rgba(84, 17, 38, 0.25);
+          transform: translateY(-50%) scale(1.2);
+          color: #3a0a18;
         }
         .slider-nav-btn.disabled {
-          opacity: 0.5;
+          opacity: 0.2;
           cursor: not-allowed;
-          background: #f8f7f7;
         }
-        .slider-nav-btn.left { left: -22px; }
-        .slider-nav-btn.right { right: -22px; }
+        .slider-nav-btn.left { left: -35px; }
+        .slider-nav-btn.right { right: -35px; }
+        .slider-nav-btn svg {
+          stroke-width: 2.5;
+        }
 
         /* ============ SLIDER TRACK ============ */
         .slider-viewport {
@@ -339,14 +336,12 @@ export default function CategorySection({
           min-width: 0;
         }
 
-        /* ইমেজ ড্র্যাগ বন্ধ */
         .slide-item :global(img) {
           pointer-events: none;
           user-select: none;
           -webkit-user-drag: none;
         }
 
-        /* ✨ ProductGrid গ্রিড ফিক্স */
         .slide-item > :global(div) {
           display: grid !important;
           grid-template-columns: 1fr !important;
@@ -355,36 +350,40 @@ export default function CategorySection({
           gap: 0 !important;
         }
 
-        /* ✨ Love (Heart) আইকন হাইড করে Star (★) আইকন দেখানো */
-        .slide-item :global(.favorite-btn),
-        .slide-item :global(.wishlist-btn),
-        .slide-item :global(button[aria-label*="Favorite"]) {
-          aspect-ratio: 1 / 1 !important;
-          width: 32px !important;
-          height: 32px !important;
-          display: flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          border-radius: 50% !important;
-          background: rgba(255, 255, 255, 0.9) !important;
-          border: 1px solid #f1edef !important;
-        }
-
-        /* মূল হার্ট SVG সম্পূর্ণ হাইড */
-        .slide-item :global(.favorite-btn svg),
-        .slide-item :global(.wishlist-btn svg),
-        .slide-item :global(button[aria-label*="Favorite"] svg) {
+        /* ====================================================
+           ✨ ফেভারিট বাটন ফিক্স (শুধুমাত্র স্টার থাকবে, হার্ট থাকবে না)
+        ==================================================== */
+        /* ভেতরের সমস্ত কিছু (SVG, Path, Span) হাইড করে দেওয়া হলো */
+        .slide-item :global(.favorite-btn) > *,
+        .slide-item :global(.wishlist-btn) > *,
+        .slide-item :global(button[aria-label*="Favorite"]) > * {
           display: none !important;
         }
 
-        /* স্টার আইকন বসানো */
-        .slide-item :global(.favorite-btn)::after,
-        .slide-item :global(.wishlist-btn)::after,
-        .slide-item :global(button[aria-label*="Favorite"])::after {
+        /* বাটনের ব্যাকগ্রাউন্ড রিসেট */
+        .slide-item :global(.favorite-btn),
+        .slide-item :global(.wishlist-btn),
+        .slide-item :global(button[aria-label*="Favorite"]) {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          width: 32px !important;
+          height: 32px !important;
+          border-radius: 50% !important;
+          background: rgba(255, 255, 255, 0.85) !important;
+          border: 1px solid #e5dce0 !important;
+          padding: 0 !important;
+        }
+
+        /* Pseudo-element দিয়ে শুধুমাত্র স্টার আইকন বসানো */
+        .slide-item :global(.favorite-btn)::before,
+        .slide-item :global(.wishlist-btn)::before,
+        .slide-item :global(button[aria-label*="Favorite"])::before {
           content: "★" !important;
           color: #64172f !important;
           font-size: 18px !important;
           line-height: 1 !important;
+          display: block !important;
         }
 
         /* ============ RESPONSIVE ============ */
@@ -400,7 +399,6 @@ export default function CategorySection({
           .connecting-line::before { width: 5px; height: 5px; }
           .slide-item { padding: 0 6px; }
           
-          /* মোবাইলে অ্যারো বাটন লুকানো */
           .slider-nav-btn { display: none !important; }
           .slider-wrapper { padding: 0; }
         }
