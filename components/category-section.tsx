@@ -22,16 +22,20 @@ export default function CategorySection({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
   const [itemsPerView, setItemsPerView] = useState(4);
+  const [isMobile, setIsMobile] = useState(false);
 
-  // ✨ নতুন: ম্যানুয়াল ড্র্যাগিং এর জন্য স্টেট এবং রেফ
+  // ✨ ড্র্যাগ (স্লাইড) করার জন্য স্টেট
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const dragStartXRef = useRef(0);
-  const hasDraggedRef = useRef(false); // ইউজার সত্যিই ড্র্যাগ করেছে কিনা তা ট্র্যাক করতে
+  const hasDraggedRef = useRef(false);
 
   useEffect(() => {
     const handleResize = () => {
-      setItemsPerView(window.innerWidth <= 768 ? 2 : 4);
+      const mobile = window.innerWidth <= 768;
+      setItemsPerView(mobile ? 2 : 4);
+      // মোবাইল বা টাচ ডিভাইস কিনা চেক করা
+      setIsMobile(mobile || window.matchMedia("(pointer: coarse)").matches);
     };
     handleResize();
     window.addEventListener("resize", handleResize);
@@ -44,7 +48,7 @@ export default function CategorySection({
     ? [...categoryProducts, ...categoryProducts.slice(0, itemsPerView)]
     : categoryProducts;
 
-  // ✨ ৬ সেকেন্ড পর পর অটো স্লাইড হবে (যদি ইউজার ড্র্যাগ না করে)
+  // ✨ ৬ সেকেন্ড পর পর অটো স্লাইড হবে
   useEffect(() => {
     if (!shouldSlide || isDragging) return;
 
@@ -56,7 +60,7 @@ export default function CategorySection({
     return () => clearInterval(interval);
   }, [shouldSlide, currentIndex, isDragging]);
 
-  // শেষে পৌঁছালে চুপিসারে শুরুতে ফিরে যাবে
+  // শেষে পৌঁছালে শুরুতে ফিরে যাবে
   useEffect(() => {
     if (!shouldSlide) return;
 
@@ -76,23 +80,38 @@ export default function CategorySection({
     }
   }, [isTransitioning]);
 
-  // ✨ ম্যানুয়াল ড্র্যাগ ইভেন্ট হ্যান্ডলার (বাগ ফিক্সড)
+  // ✨ পিসিতে অ্যারো বাটন ক্লিক হ্যান্ডলার
+  const handleNext = () => {
+    if (currentIndex < categoryProducts.length) {
+      setIsTransitioning(true);
+      setCurrentIndex((prev) => prev + 1);
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      setIsTransitioning(true);
+      setCurrentIndex((prev) => prev - 1);
+    }
+  };
+
+  // ✨ ম্যানুয়াল ড্র্যাগ ইভেন্ট (শুধুমাত্র মোবাইলের জন্য)
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 && e.pointerType === "mouse") return; // শুধুমাত্র লেফট ক্লিক
+    // পিসিতে মাউস ড্র্যাগ বন্ধ রাখার জন্য
+    if (e.pointerType !== "touch") return;
     
     setIsDragging(true);
     dragStartXRef.current = e.clientX;
     hasDraggedRef.current = false;
     setDragOffset(0);
-    // ❌ এখানে setPointerCapture ব্যবহার করা হয়নি, যাতে বাটনের ক্লিক নষ্ট না হয়
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging) return;
+    if (!isDragging || e.pointerType !== "touch") return;
     
     const delta = e.clientX - dragStartXRef.current;
     
-    // যদি ১০ পিক্সেলের বেশি ড্র্যাগ হয়, তবেই ধরা হবে যে ইউজার স্লাইড করতে চাচ্ছে
+    // ১০ পিক্সেলের বেশি ড্র্যাগ হলে তবেই কার্ড স্লাইড হবে
     if (Math.abs(delta) > 10) {
       hasDraggedRef.current = true;
     }
@@ -103,31 +122,23 @@ export default function CategorySection({
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (!isDragging) return;
+    if (!isDragging || e.pointerType !== "touch") return;
     
     setIsDragging(false);
-    const threshold = 50; // ৫০ পিক্সেল ড্র্যাগ করলে কার্ড চেঞ্জ হবে
+    const threshold = 50;
     
     if (hasDraggedRef.current) {
       if (dragOffset < -threshold) {
-        // বাম দিকে স্লাইড
-        if (currentIndex < categoryProducts.length) {
-          setIsTransitioning(true);
-          setCurrentIndex((prev) => prev + 1);
-        }
+        handleNext();
       } else if (dragOffset > threshold) {
-        // ডান দিকে স্লাইড
-        if (currentIndex > 0) {
-          setIsTransitioning(true);
-          setCurrentIndex((prev) => prev - 1);
-        }
+        handlePrev();
       }
     }
     
     setDragOffset(0);
   };
 
-  // ✨ ড্র্যাগ করার সময় বাটনে ক্লিক হয়ে গেলে সেটি আটকে দেওয়ার জন্য
+  // ড্র্যাগ করার সময় ভুল ক্লিক আটকানোর জন্য
   const handleClickCapture = (e: React.MouseEvent) => {
     if (hasDraggedRef.current) {
       e.preventDefault();
@@ -176,25 +187,41 @@ export default function CategorySection({
       </div>
 
       {/* ============ PRODUCT SLIDER ============ */}
-      <div 
-        className="slider-viewport"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onClickCapture={handleClickCapture}
-        onDragStart={(e) => e.preventDefault()}
-      >
-        <div className="slider-track" style={trackStyle}>
-          {displayProducts.map((product, index) => (
-            <div
-              className="slide-item"
-              key={`${product.id}-${index}`}
-            >
-              <ProductGrid products={[product]} />
-            </div>
-          ))}
+      <div className="slider-wrapper">
+        {/* ✨ পিসির জন্য বাম অ্যারো বাটন */}
+        {!isMobile && shouldSlide && (
+          <button className="slider-nav-btn left" onClick={handlePrev} aria-label="Previous">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+        )}
+
+        <div 
+          className="slider-viewport"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onClickCapture={handleClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          <div className="slider-track" style={trackStyle}>
+            {displayProducts.map((product, index) => (
+              <div
+                className="slide-item"
+                key={`${product.id}-${index}`}
+              >
+                <ProductGrid products={[product]} />
+              </div>
+            ))}
+          </div>
         </div>
+
+        {/* ✨ পিসির জন্য ডান অ্যারো বাটন */}
+        {!isMobile && shouldSlide && (
+          <button className="slider-nav-btn right" onClick={handleNext} aria-label="Next">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        )}
       </div>
 
       <style jsx>{`
@@ -228,149 +255,87 @@ export default function CategorySection({
           box-shadow: 0 4px 12px rgba(84, 17, 38, 0.3);
         }
 
-        .section-head-left {
-          min-width: 0;
-          flex: 0 0 auto;
-        }
-
-        .title-row {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-
-        .title-icon {
-          font-size: 18px;
-          line-height: 1;
-          animation: sparkle 3s ease-in-out infinite;
-          display: inline-block;
-        }
-
-        @keyframes sparkle {
-          0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
-          50% { transform: scale(1.15) rotate(-8deg); opacity: 0.85; }
-        }
+        .section-head-left { min-width: 0; flex: 0 0 auto; }
+        .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .title-icon { font-size: 18px; line-height: 1; animation: sparkle 3s ease-in-out infinite; display: inline-block; }
+        @keyframes sparkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(1.15) rotate(-8deg); opacity: 0.85; } }
 
         .section-title {
-          margin: 0;
-          font-size: 28px;
-          letter-spacing: -0.8px;
-          color: #241d22;
-          font-weight: 900;
-          text-transform: capitalize;
-          line-height: 1.15;
-          background: linear-gradient(135deg, #241d22 0%, #6b3d55 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
+          margin: 0; font-size: 28px; letter-spacing: -0.8px; color: #241d22; font-weight: 900; text-transform: capitalize; line-height: 1.15;
+          background: linear-gradient(135deg, #241d22 0%, #6b3d55 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
         }
 
         .title-count {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding: 3px 9px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #f8f7f7, #f8f7f7);
-          color: #64172f;
-          font-size: 11px;
-          font-weight: 900;
-          letter-spacing: 0.3px;
-          line-height: 1;
-          box-shadow: inset 0 0 0 1px rgba(84, 17, 38, 0.1);
+          display: inline-flex; align-items: center; justify-content: center; padding: 3px 9px; border-radius: 10px;
+          background: linear-gradient(135deg, #f8f7f7, #f8f7f7); color: #64172f; font-size: 11px; font-weight: 900; letter-spacing: 0.3px; line-height: 1; box-shadow: inset 0 0 0 1px rgba(84, 17, 38, 0.1);
         }
 
-        .section-text {
-          margin: 8px 0 0;
-          color: #88757d;
-          font-size: 13px;
-          line-height: 1.65;
-          max-width: 600px;
-        }
+        .section-text { margin: 8px 0 0; color: #88757d; font-size: 13px; line-height: 1.65; max-width: 600px; }
 
-        /* ============ CONNECTING DOTTED LINE ============ */
         .connecting-line {
-          flex: 1;
-          height: 2px;
-          min-width: 24px;
-          position: relative;
+          flex: 1; height: 2px; min-width: 24px; position: relative;
           background-image: linear-gradient(to right, rgba(84, 17, 38, 0.35) 50%, transparent 50%);
-          background-size: 10px 2px;
-          background-repeat: repeat-x;
-          background-position: 0 center;
-          margin: 0 4px;
-          animation: lineFlow 2s linear infinite;
+          background-size: 10px 2px; background-repeat: repeat-x; background-position: 0 center; margin: 0 4px; animation: lineFlow 2s linear infinite;
         }
+        .connecting-line::before { content: ""; position: absolute; left: -4px; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: #64172f; box-shadow: 0 0 0 3px rgba(84, 17, 38, 0.15); }
+        @keyframes lineFlow { from { background-position: 0 center; } to { background-position: 20px center; } }
 
-        .connecting-line::before {
-          content: "";
-          position: absolute;
-          left: -4px;
-          top: 50%;
-          transform: translateY(-50%);
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #64172f;
-          box-shadow: 0 0 0 3px rgba(84, 17, 38, 0.15);
-        }
-
-        @keyframes lineFlow {
-          from { background-position: 0 center; }
-          to { background-position: 20px center; }
-        }
-
-        /* ============ SEE ALL BUTTON ============ */
         .see-all {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 11px 20px;
-          border-radius: 24px;
-          text-decoration: none;
-          color: #ffffff;
-          background: linear-gradient(135deg, #64172f, #64172f);
-          border: 1px solid #64172f;
-          font-size: 12.5px;
-          font-weight: 900;
-          white-space: nowrap;
-          flex-shrink: 0;
+          display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 24px; text-decoration: none; color: #ffffff;
+          background: linear-gradient(135deg, #64172f, #64172f); border: 1px solid #64172f; font-size: 12.5px; font-weight: 900; white-space: nowrap; flex-shrink: 0;
           box-shadow: 0 8px 20px rgba(84, 17, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15);
           transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
           animation: btnSoftPulse 3s ease-in-out infinite;
         }
-
         @keyframes btnSoftPulse {
           0%, 100% { box-shadow: 0 8px 20px rgba(84, 17, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
           50% { box-shadow: 0 10px 24px rgba(84, 17, 38, 0.4), 0 0 0 4px rgba(84, 17, 38, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
         }
+        .see-all:hover { animation: none; transform: translateY(-3px) !important; box-shadow: 0 14px 28px rgba(84, 17, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important; }
 
-        .see-all:hover {
-          animation: none;
-          transform: translateY(-3px) !important;
-          box-shadow: 0 14px 28px rgba(84, 17, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+        /* ============ SLIDER NAVIGATION ARROWS (PC) ============ */
+        .slider-wrapper {
+          position: relative;
         }
+
+        .slider-nav-btn {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          z-index: 10;
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          background: #ffffff;
+          border: 1px solid #e5dce0;
+          color: #64172f;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(84, 17, 38, 0.15);
+          transition: all 0.2s ease;
+        }
+        .slider-nav-btn:hover {
+          background: #fdfafb;
+          transform: translateY(-50%) scale(1.1);
+          box-shadow: 0 6px 16px rgba(84, 17, 38, 0.25);
+        }
+        .slider-nav-btn.left { left: -22px; }
+        .slider-nav-btn.right { right: -22px; }
 
         /* ============ SLIDER STYLES ============ */
         .slider-viewport {
           overflow: hidden;
           width: 100%;
           padding: 10px 0;
-          /* মোবাইলে স্লাইড করার জন্য */
           touch-action: pan-y; 
-          user-select: none;
-          cursor: grab;
-        }
-
-        .slider-viewport:active {
-          cursor: grabbing;
         }
 
         .slider-track {
           display: flex;
           width: 100%;
-          will-change: transform; /* পারফরম্যান্স বাড়ানোর জন্য */
+          will-change: transform;
         }
 
         .slide-item {
@@ -380,20 +345,50 @@ export default function CategorySection({
           min-width: 0;
         }
 
-        /* ✨ ইমেজ ড্র্যাগ বন্ধ করার জন্য */
+        /* ইমেজ ড্র্যাগ বন্ধ */
         .slide-item :global(img) {
           pointer-events: none;
           user-select: none;
           -webkit-user-drag: none;
         }
 
-        /* ✨ ProductGrid-এর ভেতরের গ্রিড ভাঙার সময় যেন বাটন লম্বা না হয়ে যায় */
+        /* ✨ ProductGrid গ্রিড ফিক্স (ফেভারিট আইকন লম্বা হওয়া বন্ধ করতে) */
         .slide-item > :global(div) {
-          display: block !important;
+          display: grid !important;
+          grid-template-columns: 1fr !important;
           width: 100% !important;
           max-width: 100% !important;
-          grid-template-columns: none !important;
-          height: 100% !important; 
+          gap: 0 !important;
+        }
+
+        /* ✨ Love (Heart) আইকন হাইড করে Star (★) আইকন দেখানো */
+        .slide-item :global(.favorite-btn),
+        .slide-item :global(.wishlist-btn),
+        .slide-item :global(button[aria-label*="Favorite"]) {
+          aspect-ratio: 1 / 1 !important;
+          width: 32px !important;
+          height: 32px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          border-radius: 50% !important;
+        }
+
+        /* হার্ট SVG লুকানো */
+        .slide-item :global(.favorite-btn svg),
+        .slide-item :global(.wishlist-btn svg),
+        .slide-item :global(button[aria-label*="Favorite"] svg) {
+          display: none !important;
+        }
+
+        /* স্টার আইকন বসানো */
+        .slide-item :global(.favorite-btn)::after,
+        .slide-item :global(.wishlist-btn)::after,
+        .slide-item :global(button[aria-label*="Favorite"])::after {
+          content: "★" !important;
+          color: #64172f !important;
+          font-size: 18px !important;
+          line-height: 1 !important;
         }
 
         /* ============ RESPONSIVE ============ */
@@ -408,6 +403,9 @@ export default function CategorySection({
           .connecting-line { min-width: 14px; }
           .connecting-line::before { width: 5px; height: 5px; }
           .slide-item { padding: 0 6px; }
+          
+          /* মোবাইলে অ্যারো বাটন লুকানো */
+          .slider-nav-btn { display: none !important; }
         }
       `}</style>
     </section>
