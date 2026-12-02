@@ -36,8 +36,8 @@ export default function Header() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [categories, setCategories] = useState<{ slug: string; name: string }[]>([]);
 
-  // ✨ হোভার অ্যানিমেশনের জন্য স্টেট (Link-এ কাজ করার জন্য)
-  const [hovered, setHovered] = useState<null | "track" | "fav" | "cart" | "logo" | "search">(null);
+  // ✨ হোভার অ্যানিমেশনের জন্য স্টেট ('fav' রিমুভ করা হয়েছে)
+  const [hovered, setHovered] = useState<null | "track" | "cart" | "logo" | "search">(null);
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;
@@ -218,19 +218,7 @@ export default function Header() {
               </svg>
             </Link>
 
-            {/* Favorites */}
-            <Link
-              href="/favorites"
-              aria-label="Favorites"
-              className={`icon-btn animated-btn ${hovered === "fav" ? "is-hovered" : ""}`}
-              style={iconBoxStyle}
-              onMouseEnter={() => setHovered("fav")}
-              onMouseLeave={() => setHovered(null)}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-              </svg>
-            </Link>
+            {/* ❌ Favorites Icon Removed Here */}
 
             {/* Cart */}
             <button
@@ -368,7 +356,7 @@ export default function Header() {
           .search-bar-container { order: 3; margin: 0; max-width: 100%; width: 100%; flex-basis: 100%; }
         }
 
-        /* ✨ মোবাইলের জন্য ফিক্স (এখানে display: none রিমুভ করা হয়েছে) */
+        /* ✨ মোবাইলের জন্য ফিক্স */
         @media (max-width: 600px) { 
           .container { width: calc(100% - 20px); } 
           .header-inner { min-height: 60px; gap: 6px; } 
@@ -379,7 +367,7 @@ export default function Header() {
           .search-divider { display: block; height: 18px; }
           .category-select { 
             display: block; 
-            max-width: 105px; /* মোবাইলে ফিট হওয়ার জন্য সাইজ ছোট করা হয়েছে */
+            max-width: 105px;
             font-size: 10px; 
             padding: 0 15px 0 5px; 
             background-position: right 5px center; 
