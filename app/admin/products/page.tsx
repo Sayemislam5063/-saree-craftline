@@ -17,6 +17,7 @@ export default function AdminProductsPage() {
 
   // ✨ মোবাইল সাইডবার স্টেট
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [updatingSliderProductId, setUpdatingSliderProductId] = useState<string | null>(null);
 
   // ✨ কোড কপি করার ফাংশন
   const handleCopyCode = (code: string) => {
@@ -65,6 +66,30 @@ export default function AdminProductsPage() {
       currentProducts.filter((product) => product.id !== id)
     );
     alert("Product deleted successfully!");
+  };
+
+  const toggleHomeSlider = async (product: any) => {
+    if (!product.is_active || updatingSliderProductId) return;
+    const nextValue = !Boolean(product.show_on_home_slider);
+    const selectedCount = products.filter((item) => Boolean(item.show_on_home_slider)).length;
+    if (nextValue && selectedCount >= 5) {
+      alert("The homepage main slider supports up to 5 selected products.");
+      return;
+    }
+    setUpdatingSliderProductId(product.id);
+    try {
+      const { error } = await supabase
+        .from("products")
+        .update({ show_on_home_slider: nextValue })
+        .eq("id", product.id);
+      if (error) throw error;
+      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, show_on_home_slider: nextValue } : item));
+    } catch (error) {
+      console.error("Home slider update error:", error);
+      alert("Could not update the main slider selection. Please try again.");
+    } finally {
+      setUpdatingSliderProductId(null);
+    }
   };
 
   useEffect(() => {
@@ -341,6 +366,19 @@ export default function AdminProductsPage() {
                       >
                         {product.is_active ? "Active" : "Hidden"}
                       </span>
+                      <button
+                        type="button"
+                        className={`slider-toggle ${product.show_on_home_slider ? "selected" : ""}`}
+                        onClick={() => toggleHomeSlider(product)}
+                        disabled={!product.is_active || updatingSliderProductId !== null}
+                        title={!product.is_active ? "Activate this product before adding it to the slider" : "Toggle this product in the homepage main slider"}
+                      >
+                        {updatingSliderProductId === product.id
+                          ? "Saving..."
+                          : product.show_on_home_slider
+                            ? " On Main Slider"
+                            : " Add to Main Slider"}
+                      </button>
                     </div>
 
                     {/* ACTIONS */}
@@ -881,6 +919,10 @@ export default function AdminProductsPage() {
         }
         .product-status.active { background: var(--green-soft); color: var(--green); }
         .product-status.hidden { background: #f2eef1; color: var(--text-soft); }
+        .slider-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 5px 10px; border: 1px solid #e7d7de; border-radius: 999px; background: #fff; color: #64172f; font: inherit; font-size: 10px; font-weight: 850; white-space: nowrap; cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+        .slider-toggle.selected { border-color: #64172f; background: #f7edf1; color: #64172f; }
+        .slider-toggle:hover:not(:disabled) { transform: translateY(-1px); border-color: #64172f; }
+        .slider-toggle:disabled { opacity: .55; cursor: not-allowed; }
 
         /* ACTIONS */
         .product-actions { display: flex; gap: 8px; }

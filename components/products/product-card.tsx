@@ -24,6 +24,7 @@ export default function ProductCard({
   const { addToCart } = useCart();
 
   const [isFavorite, setIsFavorite] = useState(false);
+  const [activeCardImageIndex, setActiveCardImageIndex] = useState(0);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [quickViewOption, setQuickViewOption] = useState<"withoutBlouse" | "withBlouse" | null>(null);
   const [quickViewQuantity, setQuickViewQuantity] = useState(1);
@@ -36,6 +37,11 @@ export default function ProductCard({
   const [poppedButton, setPoppedButton] = useState<
     "cart" | "order" | null
   >(null);
+
+  const cardImages = [...(Array.isArray(product.images) ? product.images : [])]
+    .filter((image) => image && typeof image.url === "string" && image.url.trim())
+    .sort((a, b) => Number(Boolean(b.isThumbnail)) - Number(Boolean(a.isThumbnail)));
+  const activeCardImage = cardImages[activeCardImageIndex % Math.max(cardImages.length, 1)];
 
   const thumbnail = getOptimizedCloudinaryUrl(
     product.images.find((image) => image.isThumbnail)?.url ||
@@ -72,6 +78,15 @@ export default function ProductCard({
 
   const reviewUrl =
     `/products/${product.id}#reviews`;
+
+  useEffect(() => {
+    setActiveCardImageIndex(0);
+    if (cardImages.length <= 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const interval = window.setInterval(() => {
+      setActiveCardImageIndex((current) => (current + 1) % cardImages.length);
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [product.id, cardImages.length]);
 
   useEffect(() => {
     try {
@@ -275,12 +290,20 @@ export default function ProductCard({
         className="product-image-link"
       >
         <div className="product-image-wrap">
-          {thumbnail ? (
-            <img
-              src={thumbnail}
-              alt={product.name}
-              className="product-image"
-            />
+          {activeCardImage ? (
+            <>
+              <img
+                key={`${product.id}-${activeCardImageIndex}`}
+                src={getOptimizedCloudinaryUrl(activeCardImage.url, 720)}
+                alt={`${product.name} - image ${activeCardImageIndex + 1}`}
+                className="product-image product-image-slide"
+              />
+              {cardImages.length > 1 && (
+                <span className="product-image-counter" aria-label={`Image ${activeCardImageIndex + 1} of ${cardImages.length}`}>
+                  {activeCardImageIndex + 1}/{cardImages.length}
+                </span>
+              )}
+            </>
           ) : (
             <div className="product-image-placeholder">
               <span>👗</span>
@@ -686,9 +709,32 @@ export default function ProductCard({
               );
         }
 
-        .product-card:hover
-          .product-image {
-          transform: scale(1.05);
+        .product-image-slide {
+          animation: productCardImageFade 700ms cubic-bezier(.22,1,.36,1) both;
+        }
+        .product-image-counter {
+          position: absolute;
+          z-index: 3;
+          right: 10px;
+          bottom: 10px;
+          padding: 4px 8px;
+          border: 1px solid rgba(255,255,255,.35);
+          border-radius: 999px;
+          background: rgba(35,20,28,.58);
+          color: #fff;
+          font-size: 10px;
+          line-height: 1.2;
+          font-weight: 800;
+          backdrop-filter: blur(6px);
+          pointer-events: none;
+        }
+        @keyframes productCardImageFade {
+          from { opacity: 0; transform: scale(1.025); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        .product-card:hover .product-image { transform: scale(1.05); }
+        @media (prefers-reduced-motion: reduce) {
+          .product-image-slide { animation: none; }
         }
 
         .product-image-placeholder {

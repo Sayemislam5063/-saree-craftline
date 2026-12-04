@@ -18,6 +18,7 @@ type HomeProduct = {
   price_type: string;
   pricing: { withoutBlouse: number; withBlouse: number; discountPrice?: number; };
   stock: number; isActive: boolean; isBestSelling: boolean; isFreeDelivery: boolean;
+  showOnHomeSlider: boolean;
   averageRating?: number; reviewCount?: number;
 };
 
@@ -59,7 +60,7 @@ export default function HomePage() {
           id, name, description, category_id, stock_quantity, price_type,
           without_blouse_price, discount_without_blouse_price, with_blouse_price, discount_with_blouse_price,
           single_price, single_discount_price, images, thumbnail_index, is_active, is_free_delivery,
-          categories ( id, name, slug )
+          show_on_home_slider, categories ( id, name, slug )
         `).eq("is_active", true).order("created_at", { ascending: false }),
       ]);
 
@@ -84,10 +85,14 @@ export default function HomePage() {
             discountPrice: isSingle ? (product.single_discount_price ?? undefined) : (product.discount_without_blouse_price ?? undefined),
           },
           stock: Number(product.stock_quantity ?? 0), isActive: product.is_active ?? true, isBestSelling: false, isFreeDelivery: Boolean(product.is_free_delivery),
+          showOnHomeSlider: Boolean(product.show_on_home_slider),
         };
       });
 
-      const featuredProductIds = loadedProducts.slice(0, 5).map((product) => product.id);
+      const featuredProductIds = loadedProducts
+        .filter((product) => product.showOnHomeSlider)
+        .slice(0, 5)
+        .map((product) => product.id);
       if (featuredProductIds.length > 0) {
         const reviewsResult = await supabase
           .from("reviews")
@@ -115,7 +120,7 @@ export default function HomePage() {
     loadHomepageData();
   }, []);
 
-  const topProductsFor3D = [...products].slice(0, 5);
+  const topProductsFor3D = products.filter((product) => product.showOnHomeSlider).slice(0, 5);
 
   // ✨ অটো-স্লাইড (ড্র্যাগ করার সময় বন্ধ থাকবে)
   useEffect(() => {
