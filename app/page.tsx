@@ -195,7 +195,7 @@ export default function HomePage() {
   return (
     <main className="site">
       {topProductsFor3D.length > 0 && (
-        <section className="section" style={{ paddingTop: 12, paddingBottom: 0 }}>
+        <section className="section homepage-featured-slider" style={{ paddingTop: 12, paddingBottom: 0 }}>
           <div className="container">
             <div 
               className="slider-3d-wrapper" 
@@ -407,7 +407,17 @@ export default function HomePage() {
           .slider-3d-info p { font-size: 19px; }
           .slider-actions { width: min(100%, 300px); margin-top: 5px; }
           .slider-add-to-cart { min-height: 42px; padding: 0 10px; font-size: 12px; }
-          .slider-3d-dots { margin-top: 10px; }
+          .slider-3d-dots { margin-top: 10px; justify-content: center; }
+
+          /* Mobile: keep the featured slider visible and centered on narrow screens. */
+          .homepage-featured-slider { display: block !important; width: 100%; visibility: visible !important; opacity: 1 !important; }
+          .slider-3d-wrapper { display: flex !important; width: 100%; height: 410px; min-height: 410px; margin: 0 auto; overflow: hidden; visibility: visible !important; opacity: 1 !important; }
+          .slider-3d-container { display: flex !important; position: relative; width: 100%; height: 350px; visibility: visible !important; }
+          .slider-3d-card { left: 50%; top: 50%; width: min(320px, calc(100vw - 48px)); height: 350px; margin: 0; }
+          .slider-3d-card.active { display: block !important; visibility: visible !important; opacity: 1 !important; transform: translate(-50%, -50%) scale(1) !important; z-index: 10; }
+          .slider-3d-card.prev, .slider-3d-card.next, .slider-3d-card.far-prev, .slider-3d-card.far-next { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translate(-50%, -50%) scale(.96) !important; }
+          .slider-3d-image-wrap { height: 57%; }
+          .slider-3d-info { height: 43%; }
         }
       `}</style>
     </main>
