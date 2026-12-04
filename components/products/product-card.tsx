@@ -84,7 +84,7 @@ export default function ProductCard({
     if (cardImages.length <= 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = window.setInterval(() => {
       setActiveCardImageIndex((current) => (current + 1) % cardImages.length);
-    }, 3000);
+    }, 6000);
     return () => window.clearInterval(interval);
   }, [product.id, cardImages.length]);
 
