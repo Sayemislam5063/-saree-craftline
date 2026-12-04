@@ -122,16 +122,27 @@ export default function HomePage() {
 
   const topProductsFor3D = products.filter((product) => product.showOnHomeSlider).slice(0, 5);
 
-  // ✨ অটো-স্লাইড (ড্র্যাগ করার সময় বন্ধ থাকবে)
+  // ✨ current3DIndex out-of-bounds হলে reset (safety guard)
+  useEffect(() => {
+    if (topProductsFor3D.length > 0 && current3DIndex >= topProductsFor3D.length) {
+      setCurrent3DIndex(0);
+    }
+  }, [topProductsFor3D.length, current3DIndex]);
+
+  // ✨ অটো-স্লাইড (ড্র্যাগ করার সময় বন্ধ থাকবে)
   useEffect(() => {
     if (topProductsFor3D.length <= 1 || isHovering3D || isDragging) return;
     const interval = setInterval(() => setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length), 3500);
     return () => clearInterval(interval);
   }, [topProductsFor3D.length, isHovering3D, isDragging]);
 
-  // ✨ পয়েন্টার ড্র্যাগ ইভেন্ট
+  // ✨ পয়েন্টার ড্র্যাগ ইভেন্ট
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
+    // Button / Link এর উপর drag শুরু করলে tap কে disturb করবে না
+    const target = e.target as HTMLElement;
+    if (target.closest("button, a, input, select, textarea")) return;
+
     setIsDragging(true);
     setIsHovering3D(true);
     dragStartXRef.current = e.clientX;
@@ -151,7 +162,7 @@ export default function HomePage() {
     setIsDragging(false);
     setIsHovering3D(false);
 
-    if (hasDraggedRef.current) {
+    if (hasDraggedRef.current && typeof e.clientX === "number" && Number.isFinite(e.clientX)) {
       const delta = e.clientX - dragStartXRef.current;
       if (delta > 50) {
         setCurrent3DIndex((prev) => (prev - 1 + topProductsFor3D.length) % topProductsFor3D.length);
@@ -159,6 +170,13 @@ export default function HomePage() {
         setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length);
       }
     }
+  };
+
+  // ✨ pointercancel এ swipe apply করবে না, শুধু state reset করবে (bug fix)
+  const handlePointerCancel = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    setIsHovering3D(false);
   };
 
   // ✨ ড্র্যাগ করার পর ভুল ক্লিক আটকানোর জন্য
@@ -183,7 +201,7 @@ export default function HomePage() {
       borderRadius: isActive ? "10px" : "50%",
       border: "none",
       cursor: "pointer",
-      background: isActive ? "#3f0d20" : isHovered ? "#5e233d" : "#d1c1c9", 
+      background: isActive ? "#3f0d20" : isHovered ? "#5e233d" : "#d1c1c9",
       transform: isHovered ? "scale(1.35)" : "scale(1)",
       transition: "transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, width 0.35s ease, border-radius 0.35s ease, box-shadow 0.2s ease",
       boxShadow: isHovered ? "0 4px 12px rgba(125, 51, 85, 0.45)" : "none",
@@ -197,14 +215,14 @@ export default function HomePage() {
       {topProductsFor3D.length > 0 && (
         <section className="section homepage-featured-slider" style={{ paddingTop: 12, paddingBottom: 0 }}>
           <div className="container">
-            <div 
-              className="slider-3d-wrapper" 
-              onMouseEnter={() => setIsHovering3D(true)} 
+            <div
+              className="slider-3d-wrapper"
+              onMouseEnter={() => setIsHovering3D(true)}
               onMouseLeave={() => setIsHovering3D(false)}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
+              onPointerCancel={handlePointerCancel}
               onClickCapture={handleClickCapture}
               onDragStart={(e) => e.preventDefault()}
             >
@@ -248,7 +266,6 @@ export default function HomePage() {
                       <div className="slider-3d-image-wrap">
                         {imageUrl ? <img src={imageUrl} alt={product.name} draggable={false} /> : <div className="slider-no-image">👗</div>}
                         <span className="slider-product-badge">✦ {badge}</span>
-                        {/* ❌ Love/Favorite বাটনটি এখান থেকে রিমুভ করা হয়েছে */}
                       </div>
                       <div className="slider-3d-info">
                         <h4>{product.name}</h4>
@@ -339,31 +356,67 @@ export default function HomePage() {
         .section-text { margin: 8px 0 0; color: #88757d; font-size: 13px; text-align: center; }
         .all-products-button { padding: 24px 0 40px; text-align: center; }
 
-        .slider-3d-wrapper { 
-          position: relative; height: 530px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0 0 4px; perspective: 1400px; overflow: hidden; 
+        /* ✅ FIX: Force the featured slider to remain visible on desktop too.
+           Previously, an external/global stylesheet was hiding this class on desktop. */
+        section.homepage-featured-slider,
+        .homepage-featured-slider {
+          display: block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          width: 100% !important;
+        }
+
+        .slider-3d-wrapper {
+          position: relative;
+          height: 530px;
+          display: flex !important;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          margin: 0 0 4px;
+          perspective: 1400px;
+          overflow: hidden;
+          width: 100%;
+          visibility: visible !important;
+          opacity: 1 !important;
           touch-action: pan-y;
           user-select: none;
+          -webkit-user-select: none;
+          -webkit-tap-highlight-color: transparent;
           cursor: grab;
         }
         .slider-3d-wrapper:active { cursor: grabbing; }
 
         .slider-3d-container { position: relative; width: 100%; height: 460px; transform-style: preserve-3d; display: flex; justify-content: center; align-items: center; }
-        .slider-3d-card { position: absolute; width: clamp(290px, 34vw, 400px); height: 450px; border-radius: 23px; overflow: hidden; background: #fff; cursor: pointer; border: 1px solid #e5dfe1; box-shadow: 0 12px 32px rgba(47, 24, 33, .1); transform-origin: center; transition: transform .7s cubic-bezier(.22,.75,.25,1), box-shadow .3s ease, opacity .5s ease; }
-        
-        .slider-3d-image-wrap img { pointer-events: none; -webkit-user-drag: none; }
+        .slider-3d-card {
+          position: absolute;
+          width: clamp(290px, 34vw, 400px);
+          height: 450px;
+          border-radius: 23px;
+          overflow: hidden;
+          background: #fff;
+          cursor: pointer;
+          border: 1px solid #e5dfe1;
+          box-shadow: 0 12px 32px rgba(47, 24, 33, .1);
+          transform-origin: center;
+          transition: transform .7s cubic-bezier(.22,.75,.25,1), box-shadow .3s ease, opacity .5s ease;
+          will-change: transform, opacity;
+        }
+
+        .slider-3d-image-wrap img { pointer-events: none; -webkit-user-drag: none; user-select: none; }
 
         .slider-3d-card.active { transform: translateX(0) translateZ(0) scale(1); z-index: 10; opacity: 1; box-shadow: 0 24px 60px rgba(47, 24, 33, .2); }
         .slider-3d-card.prev { transform: translateX(-270px) translateZ(-110px) rotateY(20deg) scale(.88); z-index: 5; opacity: .96; }
         .slider-3d-card.next { transform: translateX(270px) translateZ(-110px) rotateY(-20deg) scale(.88); z-index: 5; opacity: .96; }
         .slider-3d-card.far-prev { transform: translateX(-500px) translateZ(-220px) rotateY(30deg) scale(.74); z-index: 1; opacity: .8; }
         .slider-3d-card.far-next { transform: translateX(500px) translateZ(-220px) rotateY(-30deg) scale(.74); z-index: 1; opacity: .8; }
-        
+
         .slider-3d-image-wrap { height: 62%; width: 100%; position: relative; overflow: hidden; background: #f8f7f7; }
         .slider-3d-image-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
         .slider-3d-card.active:hover .slider-3d-image-wrap img { transform: scale(1.035); }
         .slider-no-image { display: grid; width: 100%; height: 100%; place-items: center; font-size: 72px; }
         .slider-product-badge { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: #64172f; color: #fff; box-shadow: 0 6px 18px rgba(84,17,38,.2); font-size: 11px; font-weight: 850; letter-spacing: .02em; }
-        
+
         .slider-3d-info { display: flex; height: 38%; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 12px 18px 14px; text-align: center; background: #fff; }
         .slider-3d-info h4 { max-width: 100%; margin: 0; color: #281c21; font-size: clamp(16px, 1.5vw, 21px); font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .slider-3d-info p { margin: 2px 0 0; color: #64172f; font-size: 22px; font-weight: 950; }
@@ -374,8 +427,9 @@ export default function HomePage() {
         .slider-rating small { color: #6e626a; font-size: 11px; }
         .slider-actions { display: flex; width: min(100%, 330px); margin-top: 7px; }
         .slider-3d-card:not(.active) .slider-actions { visibility: hidden; height: 0; margin: 0; }
-        .slider-add-to-cart { flex: 1; min-height: 48px; padding: 0 16px; border: 1px solid #64172f; border-radius: 999px; background: #64172f; color: #fff; font: inherit; font-size: 14px; font-weight: 850; cursor: pointer; transition: background .2s ease, transform .2s ease, box-shadow .2s ease; }
+        .slider-add-to-cart { flex: 1; min-height: 48px; padding: 0 16px; border: 1px solid #64172f; border-radius: 999px; background: #64172f; color: #fff; font: inherit; font-size: 14px; font-weight: 850; cursor: pointer; transition: background .2s ease, transform .2s ease, box-shadow .2s ease; -webkit-tap-highlight-color: transparent; }
         .slider-add-to-cart:hover:not(:disabled) { transform: translateY(-2px); background: #3f0d20; box-shadow: 0 8px 20px rgba(84,17,38,.2); }
+        .slider-add-to-cart:active:not(:disabled) { transform: translateY(0) scale(.98); }
         .slider-add-to-cart:disabled { border-color: #d9d2d5; background: #f1eff0; color: #81777b; cursor: not-allowed; }
         .slider-3d-dots { display: flex; gap: 9px; margin-top: 16px; z-index: 20; }
 
@@ -393,23 +447,6 @@ export default function HomePage() {
           .slider-rating small { font-size: 10px; }
         }
         @media (max-width: 600px) {
-          .slider-3d-wrapper { height: 420px; margin-top: 0; }
-          .slider-3d-container { height: 360px; }
-          .slider-3d-card { width: min(310px, 78vw); height: 350px; border-radius: 20px; }
-          .slider-3d-card.prev { transform: translateX(-142px) translateZ(-80px) rotateY(12deg) scale(.78); }
-          .slider-3d-card.next { transform: translateX(142px) translateZ(-80px) rotateY(-12deg) scale(.78); }
-          .slider-3d-card.far-prev { transform: translateX(-270px) translateZ(-150px) rotateY(18deg) scale(.65); }
-          .slider-3d-card.far-next { transform: translateX(270px) translateZ(-150px) rotateY(-18deg) scale(.65); }
-          .slider-3d-image-wrap { height: 57%; }
-          .slider-3d-info { height: 43%; gap: 3px; padding: 8px 12px 10px; }
-          .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }
-          .slider-3d-info h4 { font-size: 16px; }
-          .slider-3d-info p { font-size: 19px; }
-          .slider-actions { width: min(100%, 300px); margin-top: 5px; }
-          .slider-add-to-cart { min-height: 42px; padding: 0 10px; font-size: 12px; }
-          .slider-3d-dots { margin-top: 10px; justify-content: center; }
-
-          /* Mobile: keep the featured slider visible and centered on narrow screens. */
           .homepage-featured-slider { display: block !important; width: 100%; visibility: visible !important; opacity: 1 !important; }
           .slider-3d-wrapper { display: flex !important; width: 100%; height: 410px; min-height: 410px; margin: 0 auto; overflow: hidden; visibility: visible !important; opacity: 1 !important; }
           .slider-3d-container { display: flex !important; position: relative; width: 100%; height: 350px; visibility: visible !important; }
@@ -417,7 +454,13 @@ export default function HomePage() {
           .slider-3d-card.active { display: block !important; visibility: visible !important; opacity: 1 !important; transform: translate(-50%, -50%) scale(1) !important; z-index: 10; }
           .slider-3d-card.prev, .slider-3d-card.next, .slider-3d-card.far-prev, .slider-3d-card.far-next { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translate(-50%, -50%) scale(.96) !important; }
           .slider-3d-image-wrap { height: 57%; }
-          .slider-3d-info { height: 43%; }
+          .slider-3d-info { height: 43%; gap: 3px; padding: 8px 12px 10px; }
+          .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }
+          .slider-3d-info h4 { font-size: 16px; }
+          .slider-3d-info p { font-size: 19px; }
+          .slider-actions { width: min(100%, 300px); margin-top: 5px; }
+          .slider-add-to-cart { min-height: 44px; padding: 0 10px; font-size: 12.5px; }
+          .slider-3d-dots { margin-top: 10px; justify-content: center; }
         }
       `}</style>
     </main>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
 type ProductGalleryProps = {
@@ -10,9 +10,16 @@ type ProductGalleryProps = {
 
 type PointerPoint = { x: number; y: number };
 
+const MAX_SCALE = 3;
+const MIN_SCALE = 1;
+
 export default function ProductGallery({ productName, images }: ProductGalleryProps) {
-  const safeImages = images.filter((image) => typeof image === "string" && image.trim());
+  // ✅ FIX #6: guard against null/undefined images prop
+  const safeImages = Array.isArray(images)
+    ? images.filter((image) => typeof image === "string" && image.trim())
+    : [];
   const galleryImages = safeImages.length > 0 ? safeImages : [""];
+
   const [selectedImage, setSelectedImage] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
@@ -27,79 +34,110 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
     offsetY: number;
   } | null>(null);
 
+  // ✅ FIX #4: block accidental close right after a pinch
+  const hadPinchRef = useRef(false);
+
   const currentImage = galleryImages[selectedImage] ?? "";
 
   useEffect(() => {
     if (selectedImage >= galleryImages.length) setSelectedImage(0);
   }, [selectedImage, galleryImages.length]);
 
-  useEffect(() => {
-    if (!isZoomOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeZoom();
-      } else if (event.key === "ArrowRight" && galleryImages.length > 1) {
-        setSelectedImage((current) => (current + 1) % galleryImages.length);
-        resetZoom();
-      } else if (event.key === "ArrowLeft" && galleryImages.length > 1) {
-        setSelectedImage((current) => (current - 1 + galleryImages.length) % galleryImages.length);
-        resetZoom();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isZoomOpen, galleryImages.length]);
-
-  function resetZoom() {
+  const resetZoom = useCallback(() => {
     setZoomScale(1);
     setImageOffset({ x: 0, y: 0 });
     pointersRef.current.clear();
     pinchStartRef.current = null;
     dragStartRef.current = null;
-  }
+    hadPinchRef.current = false;
+  }, []);
 
-  function openZoom() {
-    resetZoom();
-    setIsZoomOpen(true);
-  }
-
-  function closeZoom() {
+  const closeZoom = useCallback(() => {
     setIsZoomOpen(false);
     resetZoom();
-  }
+  }, [resetZoom]);
 
-  function showPreviousImage() {
-    setSelectedImage((current) => (current - 1 + galleryImages.length) % galleryImages.length);
+  const openZoom = useCallback(() => {
     resetZoom();
-  }
+    setIsZoomOpen(true);
+  }, [resetZoom]);
 
-  function showNextImage() {
+  const showPreviousImage = useCallback(() => {
+    setSelectedImage((current) =>
+      (current - 1 + galleryImages.length) % galleryImages.length,
+    );
+    resetZoom();
+  }, [galleryImages.length, resetZoom]);
+
+  const showNextImage = useCallback(() => {
     setSelectedImage((current) => (current + 1) % galleryImages.length);
     resetZoom();
+  }, [galleryImages.length, resetZoom]);
+
+  // Scroll lock + keyboard nav
+  useEffect(() => {
+    if (!isZoomOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeZoom();
+      else if (event.key === "ArrowRight" && galleryImages.length > 1) showNextImage();
+      else if (event.key === "ArrowLeft" && galleryImages.length > 1) showPreviousImage();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isZoomOpen, galleryImages.length, closeZoom, showNextImage, showPreviousImage]);
+
+  // Always clear pointer state on close (defensive)
+  useEffect(() => {
+    if (!isZoomOpen) {
+      pointersRef.current.clear();
+      pinchStartRef.current = null;
+      dragStartRef.current = null;
+      hadPinchRef.current = false;
+    }
+  }, [isZoomOpen]);
+
+  function clampOffset(x: number, y: number, scale: number) {
+    if (!Number.isFinite(x)) x = 0;
+    if (!Number.isFinite(y)) y = 0;
+    if (scale <= 1) return { x: 0, y: 0 };
+    const maxPan = 500 * (scale - 1);
+    return {
+      x: Math.max(-maxPan, Math.min(maxPan, x)),
+      y: Math.max(-maxPan, Math.min(maxPan, y)),
+    };
   }
 
   function handleStagePointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
 
-    event.currentTarget.setPointerCapture(event.pointerId);
-    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // ✅ FIX #1: setPointerCapture can throw on mobile; swallow
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
 
+    pointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
     const points = Array.from(pointersRef.current.values());
 
     if (points.length >= 2) {
+      hadPinchRef.current = true;
       const distance = Math.hypot(
         points[0].x - points[1].x,
         points[0].y - points[1].y,
       );
-      pinchStartRef.current = { distance: Math.max(distance, 1), scale: zoomScale };
+      pinchStartRef.current = {
+        distance: Math.max(distance, 1),
+        scale: zoomScale,
+      };
       dragStartRef.current = null;
     } else if (zoomScale > 1) {
       dragStartRef.current = {
@@ -113,8 +151,10 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
 
   function handleStagePointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (!pointersRef.current.has(event.pointerId)) return;
-
-    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    pointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
     const points = Array.from(pointersRef.current.values());
 
     if (points.length >= 2 && pinchStartRef.current) {
@@ -122,25 +162,37 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
         points[0].x - points[1].x,
         points[0].y - points[1].y,
       );
-      const nextScale = Math.min(
-        3,
-        Math.max(1, pinchStartRef.current.scale * (distance / pinchStartRef.current.distance)),
-      );
-
+      const ratio = distance / pinchStartRef.current.distance;
+      const rawScale = pinchStartRef.current.scale * ratio;
+      // ✅ FIX #5: guard NaN/Infinity
+      const nextScale = Number.isFinite(rawScale)
+        ? Math.min(MAX_SCALE, Math.max(MIN_SCALE, rawScale))
+        : 1;
       setZoomScale(nextScale);
       if (nextScale <= 1.01) setImageOffset({ x: 0, y: 0 });
       return;
     }
 
     if (points.length === 1 && dragStartRef.current && zoomScale > 1) {
-      setImageOffset({
-        x: dragStartRef.current.offsetX + event.clientX - dragStartRef.current.x,
-        y: dragStartRef.current.offsetY + event.clientY - dragStartRef.current.y,
-      });
+      setImageOffset(
+        clampOffset(
+          dragStartRef.current.offsetX + event.clientX - dragStartRef.current.x,
+          dragStartRef.current.offsetY + event.clientY - dragStartRef.current.y,
+          zoomScale,
+        ),
+      );
     }
   }
 
   function handleStagePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    // ✅ FIX #2: release the capture explicitly (some mobile browsers keep it stuck otherwise)
+    try {
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      /* ignore */
+    }
     pointersRef.current.delete(event.pointerId);
     const remainingPoints = Array.from(pointersRef.current.values());
 
@@ -160,23 +212,49 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
 
   function zoomWithDoubleClick() {
     if (zoomScale > 1) {
-      resetZoom();
+      setZoomScale(1);
+      setImageOffset({ x: 0, y: 0 });
     } else {
       setZoomScale(2);
       setImageOffset({ x: 0, y: 0 });
     }
   }
 
+  function handleStageClick(event: React.MouseEvent<HTMLDivElement>) {
+    // ✅ FIX #4: swallow the synthetic click that follows a pinch
+    if (hadPinchRef.current) {
+      hadPinchRef.current = false;
+      event.stopPropagation();
+    }
+  }
+
+  function handleBackdropClick(event: React.MouseEvent<HTMLDivElement>) {
+    if (hadPinchRef.current) {
+      hadPinchRef.current = false;
+      return;
+    }
+    if (event.target === event.currentTarget) closeZoom();
+  }
+
+  // ✅ FIX #5: never emit NaN into style
+  const transformString =
+    Number.isFinite(imageOffset.x) &&
+    Number.isFinite(imageOffset.y) &&
+    Number.isFinite(zoomScale)
+      ? `translate3d(${imageOffset.x}px, ${imageOffset.y}px, 0) scale(${zoomScale})`
+      : "translate3d(0, 0, 0) scale(1)";
+
   return (
     <section className="gallery">
+      {/* MAIN IMAGE */}
       <div className="main-image">
         {currentImage ? (
           <button
             type="button"
             className="main-image-button"
             onClick={openZoom}
-            aria-label="à¦›à¦¬à¦¿ à¦¬à§œ à¦•à¦°à§‡ à¦¦à§‡à¦–à§à¦¨"
-            title="à¦›à¦¬à¦¿à¦¤à§‡ à¦•à§à¦²à¦¿à¦• à¦•à¦°à§‡ à¦¬à§œ à¦•à¦°à§‡ à¦¦à§‡à¦–à§à¦¨"
+            aria-label={`${productName} — ছবি বড় করে দেখুন`}
+            title="ছবি বড় করে দেখুন"
           >
             <img
               src={getOptimizedCloudinaryUrl(currentImage, 1600)}
@@ -184,47 +262,55 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
               draggable={false}
             />
             <span className="zoom-hint">
-              <span aria-hidden="true">âŒ•</span>
-              à¦›à¦¬à¦¿ à¦¬à§œ à¦•à¦°à§‡ à¦¦à§‡à¦–à§à¦¨
+              <span aria-hidden="true">🔍</span>
+              ছবি বড় করে দেখুন
             </span>
           </button>
         ) : (
           <div className="placeholder">
-            <span>ðŸ‘—</span>
-            <small>à¦›à¦¬à¦¿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿</small>
+            <span>👗</span>
+            <small>ছবি উপলব্ধ নেই</small>
           </div>
         )}
       </div>
 
+      {/* THUMBNAILS */}
       {safeImages.length > 1 && (
-        <div className="thumbnails" aria-label="à¦ªà¦£à§à¦¯à§‡à¦° à¦…à¦¨à§à¦¯à¦¾à¦¨à§à¦¯ à¦›à¦¬à¦¿">
+        <div className="thumbnails" aria-label="পণ্যের ছবিসমূহ">
           {safeImages.slice(0, 5).map((image, index) => (
             <button
-              key={image + index}
+              key={`thumb-${index}-${image}`}
               type="button"
               className={selectedImage === index ? "thumbnail active" : "thumbnail"}
               onClick={() => {
                 setSelectedImage(index);
                 resetZoom();
               }}
-              aria-label={"à¦›à¦¬à¦¿ " + (index + 1) + " à¦¦à§‡à¦–à§à¦¨"}
+              aria-label={`ছবি ${index + 1} দেখুন`}
               aria-pressed={selectedImage === index}
             >
-              <img src={getOptimizedCloudinaryUrl(image, 420)} alt={productName + " " + (index + 1)} />
+              <img
+                src={getOptimizedCloudinaryUrl(image, 420)}
+                alt={`${productName} ${index + 1}`}
+              />
             </button>
           ))}
         </div>
       )}
 
+      {/* LIGHTBOX */}
       {isZoomOpen && currentImage && (
         <div
           className="gallery-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label={productName + " à¦¬à§œ à¦›à¦¬à¦¿"}
-          onClick={closeZoom}
+          aria-label={`${productName} — ছবি জুম`}
+          onClick={handleBackdropClick}
         >
-          <div className="lightbox-topbar" onClick={(event) => event.stopPropagation()}>
+          <div
+            className="lightbox-topbar"
+            onClick={(event) => event.stopPropagation()}
+          >
             <span className="lightbox-counter">
               {selectedImage + 1} / {safeImages.length}
             </span>
@@ -232,9 +318,9 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
               type="button"
               className="lightbox-close"
               onClick={closeZoom}
-              aria-label="à¦¬à¦¨à§à¦§ à¦•à¦°à§à¦¨"
+              aria-label="বন্ধ করুন"
             >
-              Ã—
+              ×
             </button>
           </div>
 
@@ -243,45 +329,44 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
               <button
                 type="button"
                 className="lightbox-nav previous"
-                onClick={(event) => { event.stopPropagation(); showPreviousImage(); }}
-                aria-label="à¦†à¦—à§‡à¦° à¦›à¦¬à¦¿"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  showPreviousImage();
+                }}
+                aria-label="আগের ছবি"
               >
-                â€¹
+                ‹
               </button>
               <button
                 type="button"
                 className="lightbox-nav next"
-                onClick={(event) => { event.stopPropagation(); showNextImage(); }}
-                aria-label="à¦ªà¦°à§‡à¦° à¦›à¦¬à¦¿"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  showNextImage();
+                }}
+                aria-label="পরের ছবি"
               >
-                â€º
+                ›
               </button>
             </>
           )}
 
           <div
             className="lightbox-stage"
-            onClick={(event) => event.stopPropagation()}
+            onClick={handleStageClick}
             onPointerDown={handleStagePointerDown}
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
             onPointerCancel={handleStagePointerUp}
+            onDoubleClick={zoomWithDoubleClick}
           >
             <img
               src={getOptimizedCloudinaryUrl(currentImage, 2000)}
               alt={productName}
               className="lightbox-image"
               draggable={false}
-              onDoubleClick={zoomWithDoubleClick}
               style={{
-                transform:
-                  "translate3d(" +
-                  imageOffset.x +
-                  "px, " +
-                  imageOffset.y +
-                  "px, 0) scale(" +
-                  zoomScale +
-                  ")",
+                transform: transformString,
                 cursor: zoomScale > 1 ? "grabbing" : "zoom-in",
               }}
             />
@@ -289,22 +374,29 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
 
           <div className="lightbox-hint">
             {zoomScale > 1
-              ? "à¦›à¦¬à¦¿ à¦¸à¦°à¦¾à¦¤à§‡ à¦†à¦™à§à¦² à¦¦à¦¿à§Ÿà§‡ à¦Ÿà¦¾à¦¨à§à¦¨ â€¢ à¦›à§‹à¦Ÿ à¦•à¦°à¦¤à§‡ à¦†à¦¬à¦¾à¦° à¦¦à§à¦‡ à¦†à¦™à§à¦² à¦•à¦¾à¦›à§‡ à¦†à¦¨à§à¦¨"
-              : "à¦®à§‹à¦¬à¦¾à¦‡à¦²à§‡ à¦¦à§à¦‡ à¦†à¦™à§à¦² à¦¦à¦¿à§Ÿà§‡ à¦œà§à¦® à¦•à¦°à§à¦¨ â€¢ à¦•à¦®à§à¦ªà¦¿à¦‰à¦Ÿà¦¾à¦°à§‡ à¦¡à¦¾à¦¬à¦²-à¦•à§à¦²à¦¿à¦• à¦•à¦°à§à¦¨"}
+              ? "ছবি সরাতে ড্র্যাগ করুন · আগের অবস্থায় ফিরতে ডাবল ট্যাপ করুন"
+              : "জুম করতে দুই আঙুলে পিঞ্চ করুন · ডাবল ট্যাপ করেও জুম করা যাবে"}
           </div>
 
           {safeImages.length > 1 && (
-            <div className="lightbox-thumbnails" onClick={(event) => event.stopPropagation()}>
+            <div
+              className="lightbox-thumbnails"
+              onClick={(event) => event.stopPropagation()}
+            >
               {safeImages.slice(0, 5).map((image, index) => (
                 <button
-                  key={image + "-lightbox-" + index}
+                  key={`lb-thumb-${index}-${image}`}
                   type="button"
-                  className={selectedImage === index ? "lightbox-thumbnail active" : "lightbox-thumbnail"}
+                  className={
+                    selectedImage === index
+                      ? "lightbox-thumbnail active"
+                      : "lightbox-thumbnail"
+                  }
                   onClick={() => {
                     setSelectedImage(index);
                     resetZoom();
                   }}
-                  aria-label={"à¦›à¦¬à¦¿ " + (index + 1) + " à¦¦à§‡à¦–à§à¦¨"}
+                  aria-label={`ছবি ${index + 1} দেখুন`}
                   aria-pressed={selectedImage === index}
                 >
                   <img src={getOptimizedCloudinaryUrl(image, 180)} alt="" />
@@ -317,6 +409,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
 
       <style jsx>{`
         .gallery { min-width: 0; width: 100%; }
+
         .main-image {
           width: 100%;
           aspect-ratio: 4 / 5;
@@ -338,6 +431,8 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           background: transparent;
           cursor: zoom-in;
           overflow: hidden;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
         }
         .main-image-button img {
           display: block;
@@ -347,6 +442,8 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           transition: transform 550ms cubic-bezier(.2, .75, .2, 1);
           transform: scale(1);
           will-change: transform;
+          -webkit-user-drag: none;
+          user-select: none;
         }
         @media (hover: hover) and (pointer: fine) {
           .main-image-button:hover img { transform: scale(1.09); }
@@ -355,6 +452,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           outline: 3px solid rgba(100, 23, 47, .55);
           outline-offset: -4px;
         }
+
         .zoom-hint {
           position: absolute;
           right: 14px;
@@ -375,6 +473,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           pointer-events: none;
         }
         .zoom-hint span { font-size: 19px; line-height: .8; }
+
         .placeholder {
           display: flex;
           flex-direction: column;
@@ -384,12 +483,14 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           font-size: 100px;
         }
         .placeholder small { color: #8a737d; font-size: 12px; }
+
         .thumbnails {
           display: flex;
           gap: 10px;
           overflow-x: auto;
           padding: 13px 2px 4px;
           scrollbar-width: thin;
+          -webkit-overflow-scrolling: touch;
         }
         .thumbnail {
           width: 74px;
@@ -402,6 +503,8 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           cursor: pointer;
           padding: 0;
           transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
         }
         .thumbnail:hover { transform: translateY(-2px); }
         .thumbnail.active {
@@ -410,6 +513,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
         }
         .thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+        /* ============ LIGHTBOX ============ */
         .gallery-lightbox {
           position: fixed;
           inset: 0;
@@ -425,6 +529,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           -webkit-backdrop-filter: blur(13px);
           animation: lightboxFade 180ms ease-out;
         }
+
         .lightbox-topbar {
           position: absolute;
           top: max(15px, env(safe-area-inset-top));
@@ -464,8 +569,13 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           cursor: pointer;
           pointer-events: auto;
           transition: background .2s ease, transform .2s ease;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+          padding: 0 0 4px;
         }
         .lightbox-close:hover { background: rgba(255, 255, 255, .22); transform: rotate(90deg); }
+        .lightbox-close:active { transform: scale(.92); }
+
         .lightbox-stage {
           display: flex;
           align-items: center;
@@ -482,6 +592,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           -webkit-user-select: none;
           cursor: grab;
         }
+
         .lightbox-image {
           display: block;
           width: 100%;
@@ -491,9 +602,11 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           user-select: none;
           -webkit-user-drag: none;
           transform-origin: center center;
-          transition: transform 80ms linear;
+          /* ✅ FIX #7: no transition during gesture — avoids jank/crash queues */
+          transition: none;
           will-change: transform;
         }
+
         .lightbox-nav {
           position: absolute;
           z-index: 3;
@@ -511,10 +624,14 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           line-height: 1;
           cursor: pointer;
           transition: background .2s ease, transform .2s ease;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+          padding: 0 0 6px;
         }
         .lightbox-nav:hover { background: rgba(255, 255, 255, .22); }
         .lightbox-nav.previous { left: max(16px, env(safe-area-inset-left)); }
         .lightbox-nav.next { right: max(16px, env(safe-area-inset-right)); }
+
         .lightbox-hint {
           position: absolute;
           bottom: 66px;
@@ -528,6 +645,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           line-height: 1.5;
           pointer-events: none;
         }
+
         .lightbox-thumbnails {
           position: absolute;
           bottom: max(12px, env(safe-area-inset-bottom));
@@ -545,6 +663,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           scrollbar-width: none;
         }
         .lightbox-thumbnails::-webkit-scrollbar { display: none; }
+
         .lightbox-thumbnail {
           width: 43px;
           height: 52px;
@@ -556,6 +675,8 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           background: rgba(255, 255, 255, .08);
           opacity: .7;
           cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
         }
         .lightbox-thumbnail.active {
           border: 2px solid #f2c4d3;
@@ -563,14 +684,17 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           box-shadow: 0 0 0 2px rgba(242, 196, 211, .17);
         }
         .lightbox-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
         @keyframes lightboxFade { from { opacity: 0; } to { opacity: 1; } }
 
         @media (max-width: 700px) {
           .main-image { border-radius: 20px; }
           .thumbnail { width: 64px; height: 76px; flex-basis: 64px; }
+
           .gallery-lightbox {
             padding: max(64px, env(safe-area-inset-top)) 10px max(92px, env(safe-area-inset-bottom));
           }
+
           .lightbox-stage {
             width: 100%;
             height: calc(100vh - 178px);
@@ -578,13 +702,16 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
             max-height: 76vh;
             border-radius: 13px;
           }
-          .lightbox-nav { width: 36px; height: 48px; border-radius: 12px; font-size: 30px; }
+
+          /* ✅ Mobile: bigger tap targets for nav buttons */
+          .lightbox-nav { width: 40px; height: 52px; border-radius: 12px; font-size: 30px; }
           .lightbox-nav.previous { left: 8px; }
           .lightbox-nav.next { right: 8px; }
+
           .lightbox-hint { bottom: 67px; font-size: 10px; }
           .lightbox-thumbnails { gap: 6px; max-width: calc(100vw - 20px); }
           .lightbox-thumbnail { width: 38px; height: 46px; flex-basis: 38px; }
-          .lightbox-close { right: max(12px, env(safe-area-inset-right)); width: 42px; height: 42px; }
+          .lightbox-close { right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
