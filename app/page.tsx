@@ -141,12 +141,10 @@ export default function HomePage() {
   // ✨ পয়েন্টার ড্র্যাগ ইভেন্ট
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    // Button / Link এর উপর drag শুরু করলে tap কে disturb করবে না
     const target = e.target as HTMLElement;
     if (target.closest("button, a, input, select, textarea")) return;
 
     setIsDragging(true);
-
     dragStartXRef.current = e.clientX;
     hasDraggedRef.current = false;
   };
@@ -163,7 +161,6 @@ export default function HomePage() {
     if (!isDragging) return;
     setIsDragging(false);
 
-
     if (hasDraggedRef.current && typeof e.clientX === "number" && Number.isFinite(e.clientX)) {
       const delta = e.clientX - dragStartXRef.current;
       if (delta > 50) {
@@ -178,7 +175,6 @@ export default function HomePage() {
   const handlePointerCancel = () => {
     if (!isDragging) return;
     setIsDragging(false);
-
   };
 
   // ✨ ড্র্যাগ করার পর ভুল ক্লিক আটকানোর জন্য
@@ -219,8 +215,6 @@ export default function HomePage() {
           <div className="container">
             <div
               className="slider-3d-wrapper"
-
-
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -358,8 +352,6 @@ export default function HomePage() {
         .section-text { margin: 8px 0 0; color: #88757d; font-size: 13px; text-align: center; }
         .all-products-button { padding: 24px 0 40px; text-align: center; }
 
-        /* ✅ FIX: Force the featured slider to remain visible on desktop too.
-           Previously, an external/global stylesheet was hiding this class on desktop. */
         section.homepage-featured-slider,
         .homepage-featured-slider {
           display: block !important;
@@ -448,58 +440,84 @@ export default function HomePage() {
           .slider-stars i { font-size: 13px; }
           .slider-rating small { font-size: 10px; }
         }
+
+        /* ✅ MOBILE 3D SLIDER — PC-র মতোই flexbox centering + pure 3D transform
+           (আগের left:50%/top:50% + translate(-50%,-50%) সরিয়ে দেওয়া হয়েছে) */
         @media (max-width: 600px) {
-          .homepage-featured-slider { display: block !important; width: 100%; visibility: visible !important; opacity: 1 !important; }
-          .slider-3d-wrapper { display: flex !important; width: 100%; height: 410px; min-height: 410px; margin: 0 auto; overflow: hidden; visibility: visible !important; opacity: 1 !important; }
-          .slider-3d-container { display: flex !important; position: relative; width: 100%; height: 350px; visibility: visible !important; }
-          .slider-3d-card { left: 50%; top: 50%; width: min(320px, calc(100vw - 48px)); height: 350px; margin: 0; }
+          .homepage-featured-slider {
+            display: block !important;
+            width: 100%;
+            visibility: visible !important;
+            opacity: 1 !important;
+          }
+          .slider-3d-wrapper {
+            display: flex !important;
+            width: 100%;
+            height: 450px;
+            min-height: 450px;
+            margin: 0 auto;
+            overflow: hidden;
+            visibility: visible !important;
+            opacity: 1 !important;
+            perspective: 1200px;
+          }
+          .slider-3d-container {
+            display: flex !important;
+            position: relative;
+            width: 100%;
+            height: 380px;
+            visibility: visible !important;
+          }
+          .slider-3d-card {
+            width: min(270px, calc(100vw - 80px));
+            height: 380px;
+          }
           .slider-3d-card.active {
             display: block !important;
             visibility: visible !important;
             opacity: 1 !important;
-            transform: translate(-50%, -50%) scale(1) !important;
+            transform: translateX(0) translateZ(0) scale(1) !important;
             z-index: 10;
           }
-          /* Keep the same layered 3D composition on mobile, with tighter spacing. */
           .slider-3d-card.prev {
             display: block !important;
             visibility: visible !important;
-            opacity: .9 !important;
-            transform: translate(calc(-50% - clamp(88px, 28vw, 116px)), -50%) translateZ(-75px) rotateY(14deg) scale(.80) !important;
+            opacity: .92 !important;
+            transform: translateX(-145px) translateZ(-100px) rotateY(18deg) scale(.82) !important;
             z-index: 5;
             pointer-events: auto !important;
           }
           .slider-3d-card.next {
             display: block !important;
             visibility: visible !important;
-            opacity: .9 !important;
-            transform: translate(calc(-50% + clamp(88px, 28vw, 116px)), -50%) translateZ(-75px) rotateY(-14deg) scale(.80) !important;
+            opacity: .92 !important;
+            transform: translateX(145px) translateZ(-100px) rotateY(-18deg) scale(.82) !important;
             z-index: 5;
             pointer-events: auto !important;
           }
           .slider-3d-card.far-prev {
             display: block !important;
             visibility: visible !important;
-            opacity: .52 !important;
-            transform: translate(calc(-50% - clamp(166px, 53vw, 208px)), -50%) translateZ(-155px) rotateY(22deg) scale(.67) !important;
+            opacity: .55 !important;
+            transform: translateX(-220px) translateZ(-200px) rotateY(26deg) scale(.68) !important;
             z-index: 1;
             pointer-events: auto !important;
           }
           .slider-3d-card.far-next {
             display: block !important;
             visibility: visible !important;
-            opacity: .52 !important;
-            transform: translate(calc(-50% + clamp(166px, 53vw, 208px)), -50%) translateZ(-155px) rotateY(-22deg) scale(.67) !important;
+            opacity: .55 !important;
+            transform: translateX(220px) translateZ(-200px) rotateY(-26deg) scale(.68) !important;
             z-index: 1;
             pointer-events: auto !important;
           }
           .slider-3d-image-wrap { height: 57%; }
-          .slider-3d-info { height: 43%; gap: 3px; padding: 8px 12px 10px; }
+          .slider-3d-info { height: 43%; gap: 3px; padding: 10px 14px 12px; }
           .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }
           .slider-3d-info h4 { font-size: 16px; }
           .slider-3d-info p { font-size: 19px; }
-          .slider-actions { width: min(100%, 300px); margin-top: 5px; }
-          .slider-add-to-cart { min-height: 44px; padding: 0 10px; font-size: 12.5px; }
+          .slider-actions { width: min(100%, 280px); margin-top: 5px; }
+          .slider-add-to-cart { min-height: 42px; padding: 0 12px; font-size: 12.5px; }
           .slider-3d-dots { margin-top: 10px; justify-content: center; }
         }
       `}</style>
