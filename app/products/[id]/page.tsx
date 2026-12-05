@@ -116,7 +116,6 @@ export default function ProductDetailsPage() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState("");
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadProduct() {
@@ -809,9 +808,9 @@ export default function ProductDetailsPage() {
                         {review.images.length > 0 && (
                           <div className="review-images">
                             {review.images.map((img, idx) => (
-                              <button key={`${review.id}-${idx}`} type="button" className="review-image-btn" onClick={() => setLightboxImage(img)}>
+                              <div key={`${review.id}-${idx}`} className="review-image-item">
                                 <img src={getOptimizedCloudinaryUrl(img, 360)} alt={`Review image ${idx + 1}`} />
-                              </button>
+                              </div>
                             ))}
                           </div>
                         )}
@@ -861,14 +860,6 @@ export default function ProductDetailsPage() {
         )}
 
       </div>
-
-      {/* LIGHTBOX */}
-      {lightboxImage && (
-        <div className="lightbox" onClick={() => setLightboxImage(null)}>
-          <button type="button" className="lightbox-close" onClick={() => setLightboxImage(null)} aria-label="Close">×</button>
-          <img src={getOptimizedCloudinaryUrl(lightboxImage, 1600)} alt="Review" onClick={(e) => e.stopPropagation()} />
-        </div>
-      )}
 
       <style jsx>{`
         .page {
@@ -1066,9 +1057,8 @@ export default function ProductDetailsPage() {
         .review-date { margin-left: auto; color: #9b8d95; font-size: 11px; font-weight: 600; }
         .review-body { margin: 0; color: #4d3e45; font-size: 12.5px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
         .review-images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-        .review-image-btn { width: 72px; height: 72px; padding: 0; border: 1px solid #e5dfe1; border-radius: 10px; overflow: hidden; background: #f8f7f7; cursor: pointer; transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s ease; }
-        .review-image-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 20px rgba(83, 53, 66, 0.14); }
-        .review-image-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .review-image-item { width: 72px; height: 72px; border: 1px solid #e5dfe1; border-radius: 10px; overflow: hidden; background: #f8f7f7; }
+        .review-image-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
         /* ============================================
            ✨ RELATED PRODUCTS STYLES
@@ -1136,11 +1126,7 @@ export default function ProductDetailsPage() {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          transition: transform 0.4s ease;
-        }
-
-        .related-card:hover .related-img-box img {
-          transform: scale(1.08);
+          transition: none;
         }
 
         .no-img {
@@ -1179,13 +1165,6 @@ export default function ProductDetailsPage() {
           color: #541126;
         }
 
-        .lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(20, 12, 18, 0.88); display: flex; align-items: center; justify-content: center; padding: 30px; cursor: zoom-out; animation: lightboxIn 0.25s ease-out; }
-        @keyframes lightboxIn { from { opacity: 0; } to { opacity: 1; } }
-        .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: lightboxPop 0.35s cubic-bezier(0.34,1.56,0.64,1); }
-        @keyframes lightboxPop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        .lightbox-close { position: absolute; top: 20px; right: 24px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #fff; font-size: 26px; font-weight: 300; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; transition: background 0.2s ease; }
-        .lightbox-close:hover { background: rgba(255, 255, 255, 0.28); }
-
         /* RESPONSIVE */
         @media (max-width: 850px) {
           .container { width: min(100%, calc(100% - 20px)); }
@@ -1223,7 +1202,7 @@ export default function ProductDetailsPage() {
           .review-submit { width: 100%; justify-content: center; }
           .review-head { flex-wrap: wrap; }
           .review-date { margin-left: 0; width: 100%; margin-top: 4px; }
-          .review-image-btn { width: 64px; height: 64px; }
+          .review-image-item { width: 64px; height: 64px; }
           
           .related-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
           .related-title { font-size: 18px; }

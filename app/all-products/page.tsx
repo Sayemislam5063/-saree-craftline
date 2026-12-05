@@ -22,8 +22,63 @@ export default function AllProductsPage() {
   >([]);
 
   const [products, setProducts] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
 
   const [loading, setLoading] = useState(true);
+
+  // URL, browser back/forward এবং Header-এর সার্চ—সব জায়গা থেকে filter state sync রাখে।
+  useEffect(() => {
+    const syncFiltersFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearchQuery((params.get("q") ?? "").trim());
+      setSelectedCategory((params.get("category") ?? "").trim());
+    };
+
+    const handleHeaderSearch = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        query?: string;
+        category?: string;
+      }>;
+      setSearchQuery((customEvent.detail?.query ?? "").trim());
+      setSelectedCategory((customEvent.detail?.category ?? "").trim());
+    };
+
+    syncFiltersFromUrl();
+    window.addEventListener("popstate", syncFiltersFromUrl);
+    window.addEventListener("saree-craftline-search", handleHeaderSearch);
+
+    return () => {
+      window.removeEventListener("popstate", syncFiltersFromUrl);
+      window.removeEventListener("saree-craftline-search", handleHeaderSearch);
+    };
+  }, []);
+
+  // Search terms are matched against product name, description and category.
+  const normalizedQuery = searchQuery.toLocaleLowerCase().trim();
+  const searchTerms = normalizedQuery.split(/\s+/).filter(Boolean);
+  const normalizedCategory = selectedCategory.toLocaleLowerCase().trim();
+  const filteredProducts = products.filter((product) => {
+    const productCategory = String(product.categorySlug ?? "").toLocaleLowerCase();
+    const matchesCategory =
+      !normalizedCategory || productCategory === normalizedCategory;
+
+    const searchableText = [
+      product.name,
+      product.description,
+      product.categoryName,
+      product.categorySlug,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase();
+
+    const matchesSearch = searchTerms.every((term) =>
+      searchableText.includes(term),
+    );
+
+    return matchesCategory && matchesSearch;
+  });
 
   useEffect(() => {
     async function loadData() {
@@ -254,7 +309,7 @@ export default function AllProductsPage() {
             <span className="count">
               {loading
                 ? "Loading..."
-                : `${products.length}টি Product`}
+                : `${filteredProducts.length}টি Product`}
             </span>
           </div>
 
@@ -263,16 +318,23 @@ export default function AllProductsPage() {
               <div className="loading-spinner" />
               <p>Products loading...</p>
             </div>
-          ) : products.length === 0 ? (
+          ) : filteredProducts.length === 0 ? (
             <div className="empty-box">
               <div className="empty-icon">🛍️</div>
-              <h3>এখনো কোনো product নেই</h3>
-              <p>
-                শীঘ্রই নতুন শাড়ি যোগ করা হবে।
-              </p>
+              {products.length === 0 ? (
+                <>
+                  <h3>এখনো কোনো product নেই</h3>
+                  <p>শীঘ্রই নতুন শাড়ি যোগ করা হবে।</p>
+                </>
+              ) : (
+                <>
+                  <h3>কোনো পণ্য পাওয়া যায়নি</h3>
+                  <p>অন্য শব্দ দিয়ে সার্চ করুন অথবা ক্যাটাগরি পরিবর্তন করুন।</p>
+                </>
+              )}
             </div>
           ) : (
-            <ProductGrid products={products} />
+            <ProductGrid products={filteredProducts} />
           )}
         </section>
       </div>
