@@ -9,6 +9,7 @@ import type { Product } from "../../types/product";
 import { supabase } from "../../lib/supabase/supabase-client";
 import { useCart } from "../cart/cart-provider";
 import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
+import { subscribeToSynchronizedSliderTicks } from "../../lib/slider-clock";
 
 type ProductCardProps = {
   product: Product;
@@ -16,62 +17,13 @@ type ProductCardProps = {
 
 const FAVORITES_STORAGE_KEY = "saree-craftline-favorites";
 
-type PageScrollSubscriber = (isScrolling: boolean) => void;
-
-const pageScrollSubscribers = new Set<PageScrollSubscriber>();
-let pageScrollStopTimer: number | null = null;
-let pageIsScrolling = false;
-let pageScrollListenerAttached = false;
-
-function notifyPageScrollSubscribers(isScrolling: boolean) {
-  pageScrollSubscribers.forEach((subscriber) => subscriber(isScrolling));
-}
-
-function handleWindowScroll() {
-  if (!pageIsScrolling) {
-    pageIsScrolling = true;
-    notifyPageScrollSubscribers(true);
-  }
-  if (pageScrollStopTimer !== null) {
-    window.clearTimeout(pageScrollStopTimer);
-  }
-  pageScrollStopTimer = window.setTimeout(() => {
-    pageScrollStopTimer = null;
-    if (pageIsScrolling) {
-      pageIsScrolling = false;
-      notifyPageScrollSubscribers(false);
-    }
-  }, 250);
-}
-
-function subscribeToPageScroll(subscriber: PageScrollSubscriber) {
-  pageScrollSubscribers.add(subscriber);
-  if (!pageScrollListenerAttached) {
-    window.addEventListener("scroll", handleWindowScroll, { passive: true });
-    pageScrollListenerAttached = true;
-  }
-  subscriber(pageIsScrolling);
-  return () => {
-    pageScrollSubscribers.delete(subscriber);
-    if (pageScrollSubscribers.size === 0 && pageScrollListenerAttached) {
-      window.removeEventListener("scroll", handleWindowScroll);
-      pageScrollListenerAttached = false;
-      if (pageScrollStopTimer !== null) {
-        window.clearTimeout(pageScrollStopTimer);
-        pageScrollStopTimer = null;
-      }
-      pageIsScrolling = false;
-    }
-  };
-}
-
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
   const { addToCart } = useCart();
 
   const [isFavorite, setIsFavorite] = useState(false);
   const [activeCardImageIndex, setActiveCardImageIndex] = useState(0);
-  const [isPageScrolling, setIsPageScrolling] = useState(false);
+
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [quickViewOption, setQuickViewOption] = useState<"withoutBlouse" | "withBlouse" | null>(null);
   const [quickViewQuantity, setQuickViewQuantity] = useState(1);
@@ -123,8 +75,6 @@ export default function ProductCard({ product }: ProductCardProps) {
   const productDetailsUrl = `/products/${product.id}`;
   const reviewUrl = `/products/${product.id}#reviews`;
 
-  useEffect(() => subscribeToPageScroll(setIsPageScrolling), []);
-
   useEffect(() => {
     setActiveCardImageIndex(0);
   }, [product.id]);
@@ -132,16 +82,15 @@ export default function ProductCard({ product }: ProductCardProps) {
   useEffect(() => {
     if (
       cardImages.length <= 1 ||
-      isPageScrolling ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       return;
     }
-    const interval = window.setInterval(() => {
+
+    return subscribeToSynchronizedSliderTicks(() => {
       setActiveCardImageIndex((current) => (current + 1) % cardImages.length);
-    }, 6000);
-    return () => window.clearInterval(interval);
-  }, [product.id, cardImages.length, isPageScrolling]);
+    });
+  }, [product.id, cardImages.length]);
 
   useEffect(() => {
     try {

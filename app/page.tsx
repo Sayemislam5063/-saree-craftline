@@ -8,6 +8,7 @@ import CategorySlider from "../components/categories/category-slider";
 import CategorySection from "../components/category-section";
 import { supabase } from "../lib/supabase/supabase-client";
 import { getOptimizedCloudinaryUrl } from "../lib/cloudinary/url";
+import { subscribeToSynchronizedSliderTicks } from "../lib/slider-clock";
 
 type HomeCategory = {
   id: string; name: string; slug: string; description: string; imageUrl: string; isActive: boolean;
@@ -32,7 +33,7 @@ export default function HomePage() {
   const [products, setProducts] = useState<HomeProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [current3DIndex, setCurrent3DIndex] = useState(0);
-  const [isHovering3D, setIsHovering3D] = useState(false);
+
   const [hovered, setHovered] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
@@ -129,12 +130,13 @@ export default function HomePage() {
     }
   }, [topProductsFor3D.length, current3DIndex]);
 
-  // ✨ অটো-স্লাইড (ড্র্যাগ করার সময় বন্ধ থাকবে)
+  // All automatic sliders use the same shared 6-second clock.
   useEffect(() => {
-    if (topProductsFor3D.length <= 1 || isHovering3D || isDragging) return;
-    const interval = setInterval(() => setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length), 3500);
-    return () => clearInterval(interval);
-  }, [topProductsFor3D.length, isHovering3D, isDragging]);
+    if (topProductsFor3D.length <= 1) return;
+    return subscribeToSynchronizedSliderTicks(() => {
+      setCurrent3DIndex((prev) => (prev + 1) % topProductsFor3D.length);
+    });
+  }, [topProductsFor3D.length]);
 
   // ✨ পয়েন্টার ড্র্যাগ ইভেন্ট
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -144,7 +146,7 @@ export default function HomePage() {
     if (target.closest("button, a, input, select, textarea")) return;
 
     setIsDragging(true);
-    setIsHovering3D(true);
+
     dragStartXRef.current = e.clientX;
     hasDraggedRef.current = false;
   };
@@ -160,7 +162,7 @@ export default function HomePage() {
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!isDragging) return;
     setIsDragging(false);
-    setIsHovering3D(false);
+
 
     if (hasDraggedRef.current && typeof e.clientX === "number" && Number.isFinite(e.clientX)) {
       const delta = e.clientX - dragStartXRef.current;
@@ -176,7 +178,7 @@ export default function HomePage() {
   const handlePointerCancel = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    setIsHovering3D(false);
+
   };
 
   // ✨ ড্র্যাগ করার পর ভুল ক্লিক আটকানোর জন্য
@@ -217,8 +219,8 @@ export default function HomePage() {
           <div className="container">
             <div
               className="slider-3d-wrapper"
-              onMouseEnter={() => setIsHovering3D(true)}
-              onMouseLeave={() => setIsHovering3D(false)}
+
+
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -451,8 +453,46 @@ export default function HomePage() {
           .slider-3d-wrapper { display: flex !important; width: 100%; height: 410px; min-height: 410px; margin: 0 auto; overflow: hidden; visibility: visible !important; opacity: 1 !important; }
           .slider-3d-container { display: flex !important; position: relative; width: 100%; height: 350px; visibility: visible !important; }
           .slider-3d-card { left: 50%; top: 50%; width: min(320px, calc(100vw - 48px)); height: 350px; margin: 0; }
-          .slider-3d-card.active { display: block !important; visibility: visible !important; opacity: 1 !important; transform: translate(-50%, -50%) scale(1) !important; z-index: 10; }
-          .slider-3d-card.prev, .slider-3d-card.next, .slider-3d-card.far-prev, .slider-3d-card.far-next { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translate(-50%, -50%) scale(.96) !important; }
+          .slider-3d-card.active {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            transform: translate(-50%, -50%) scale(1) !important;
+            z-index: 10;
+          }
+          /* Keep the same layered 3D composition on mobile, with tighter spacing. */
+          .slider-3d-card.prev {
+            display: block !important;
+            visibility: visible !important;
+            opacity: .9 !important;
+            transform: translate(calc(-50% - clamp(88px, 28vw, 116px)), -50%) translateZ(-75px) rotateY(14deg) scale(.80) !important;
+            z-index: 5;
+            pointer-events: auto !important;
+          }
+          .slider-3d-card.next {
+            display: block !important;
+            visibility: visible !important;
+            opacity: .9 !important;
+            transform: translate(calc(-50% + clamp(88px, 28vw, 116px)), -50%) translateZ(-75px) rotateY(-14deg) scale(.80) !important;
+            z-index: 5;
+            pointer-events: auto !important;
+          }
+          .slider-3d-card.far-prev {
+            display: block !important;
+            visibility: visible !important;
+            opacity: .52 !important;
+            transform: translate(calc(-50% - clamp(166px, 53vw, 208px)), -50%) translateZ(-155px) rotateY(22deg) scale(.67) !important;
+            z-index: 1;
+            pointer-events: auto !important;
+          }
+          .slider-3d-card.far-next {
+            display: block !important;
+            visibility: visible !important;
+            opacity: .52 !important;
+            transform: translate(calc(-50% + clamp(166px, 53vw, 208px)), -50%) translateZ(-155px) rotateY(-22deg) scale(.67) !important;
+            z-index: 1;
+            pointer-events: auto !important;
+          }
           .slider-3d-image-wrap { height: 57%; }
           .slider-3d-info { height: 43%; gap: 3px; padding: 8px 12px 10px; }
           .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }

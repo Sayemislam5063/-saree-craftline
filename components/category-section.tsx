@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Category } from "../types/category";
 import type { Product } from "../types/product";
 import ProductGrid from "./products/product-grid";
+import { subscribeToSynchronizedSliderTicks } from "../lib/slider-clock";
 
 type CategorySectionProps = {
   category: Category;
@@ -68,18 +69,18 @@ export default function CategorySection({
     }
   }, [currentIndex, categoryProducts.length, shouldSlide]);
 
-  // Auto-slide
+  // Category product sliders share the same 6-second clock.
   useEffect(() => {
-    if (!shouldSlide || isDragging) return;
-    const interval = setInterval(() => {
+    if (!shouldSlide) return;
+
+    return subscribeToSynchronizedSliderTicks(() => {
+      if (isDragging) return;
       setIsTransitioning(true);
-      // ✅ FIX #6: guard against overflow
       setCurrentIndex((prev) =>
         prev >= categoryProducts.length ? prev : prev + 1
       );
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [shouldSlide, currentIndex, isDragging, categoryProducts.length]);
+    });
+  }, [shouldSlide, isDragging, categoryProducts.length]);
 
   // Infinite loop reset
   useEffect(() => {

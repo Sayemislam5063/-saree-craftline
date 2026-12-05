@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
+import { subscribeToSynchronizedSliderTicks } from "../../lib/slider-clock";
 
 type Category = {
   id: string;
@@ -42,17 +43,16 @@ export default function CategorySlider({ categories }: { categories: Category[] 
     ? [...categories, ...categories.slice(0, itemsPerView)] 
     : categories;
 
-  // ✨ ৬ সেকেন্ড পর পর ক্যাটাগরি স্লাইড হবে (যদি ড্র্যাগ না করা হয়)
+  // Category cards advance on the same shared 6-second tick as every other slider.
   useEffect(() => {
-    if (!shouldSlide || isDragging) return;
+    if (!shouldSlide) return;
 
-    const interval = setInterval(() => {
+    return subscribeToSynchronizedSliderTicks(() => {
+      if (isDragging) return;
       setIsTransitioning(true);
       setCurrentIndex((prev) => prev + 1);
-    }, 6000);
-
-    return () => clearInterval(interval);
-  }, [shouldSlide, currentIndex, isDragging]);
+    });
+  }, [shouldSlide, isDragging]);
 
   // ✨ শেষে পৌঁছালে চুপিসারে শুরুতে ফিরে যাবে
   useEffect(() => {
