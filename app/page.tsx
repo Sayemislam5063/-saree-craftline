@@ -188,15 +188,25 @@ export default function HomePage() {
     const isActive = idx === current3DIndex;
     const isHovered = hovered === `dot-${idx}`;
     return {
-      width: isActive ? "30px" : "10px",
-      height: "10px",
-      borderRadius: isActive ? "10px" : "50%",
+      width: isActive ? "28px" : "8px",
+      height: "8px",
+      borderRadius: "999px",
       border: "none",
+      padding: 0,
       cursor: "pointer",
-      background: isActive ? "#3f0d20" : isHovered ? "#5e233d" : "#d1c1c9",
-      transform: isHovered ? "scale(1.35)" : "scale(1)",
-      transition: "transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, width 0.35s ease, border-radius 0.35s ease, box-shadow 0.2s ease",
-      boxShadow: isHovered ? "0 4px 12px rgba(125, 51, 85, 0.45)" : "none",
+      background: isActive
+        ? "linear-gradient(90deg, #64172f 0%, #a03860 100%)"
+        : isHovered
+        ? "#8b5c6f"
+        : "#e2d6dc",
+      transform: isHovered && !isActive ? "scale(1.3)" : "scale(1)",
+      transition:
+        "transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, width 0.45s cubic-bezier(0.19, 1, 0.22, 1), box-shadow 0.3s ease",
+      boxShadow: isActive
+        ? "0 3px 10px rgba(100, 23, 47, 0.35)"
+        : isHovered
+        ? "0 3px 8px rgba(139, 92, 111, 0.3)"
+        : "none",
     };
   };
 
@@ -228,7 +238,6 @@ export default function HomePage() {
 
                   const imageUrl = product.images.find((img) => img.isThumbnail)?.url || product.images[0]?.url || "";
                   const price = product.pricing.discountPrice || product.pricing.withoutBlouse;
-                  const isHoveredCard = hovered === `card-${index}`;
                   const badge = product.isBestSelling ? "Best Seller" : index === 0 ? "Featured" : index === 1 ? "Trending" : "New";
 
                   return (
@@ -247,15 +256,11 @@ export default function HomePage() {
                       aria-label={`${product.name}, ৳ ${price.toLocaleString("bn-BD")}`}
                       onMouseEnter={() => setHovered(`card-${index}`)}
                       onMouseLeave={() => setHovered(null)}
-                      style={{
-                        transition: "transform 0.75s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.25s ease, filter 0.25s ease, opacity 0.75s ease",
-                        filter: isHoveredCard ? "brightness(1.08)" : "brightness(1)",
-                        boxShadow: isHoveredCard && position === "active" ? "0 25px 50px rgba(0, 0, 0, 0.15), 0 0 0 3px rgba(125, 51, 85, 0.2)" : "0 10px 30px rgba(0, 0, 0, 0.08)",
-                      }}
                     >
                       <div className="slider-3d-image-wrap">
                         {imageUrl ? <img src={imageUrl} alt={product.name} draggable={false} /> : <div className="slider-no-image">👗</div>}
                         <span className="slider-product-badge">✦ {badge}</span>
+                        <span className="slider-image-sheen" aria-hidden="true" />
                       </div>
                       <div className="slider-3d-info">
                         <h4>{product.name}</h4>
@@ -284,7 +289,7 @@ export default function HomePage() {
               </div>
               <div className="slider-3d-dots">
                 {topProductsFor3D.map((_, idx) => (
-                  <button key={idx} onClick={() => setCurrent3DIndex(idx)} onMouseEnter={() => setHovered(`dot-${idx}`)} onMouseLeave={() => setHovered(null)} style={getDotStyle(idx)} />
+                  <button key={idx} onClick={() => setCurrent3DIndex(idx)} onMouseEnter={() => setHovered(`dot-${idx}`)} onMouseLeave={() => setHovered(null)} style={getDotStyle(idx)} aria-label={`Go to slide ${idx + 1}`} />
                 ))}
               </div>
             </div>
@@ -354,15 +359,22 @@ export default function HomePage() {
           width: 100% !important;
         }
 
+        /* ============================================================
+           🎬 CINEMATIC BOKEH SHOWCASE
+           A luxury editorial slider with ambient aura, premium shadows,
+           and blurred bokeh side cards — inspired by high-end fashion.
+           ============================================================ */
+
         .slider-3d-wrapper {
           position: relative;
-          height: 530px;
+          height: 640px;
           display: flex !important;
           flex-direction: column;
           justify-content: center;
           align-items: center;
           margin: 0 0 4px;
-          perspective: 1400px;
+          perspective: 2000px;
+          perspective-origin: center center;
           overflow: hidden;
           width: 100%;
           visibility: visible !important;
@@ -372,73 +384,349 @@ export default function HomePage() {
           -webkit-user-select: none;
           -webkit-tap-highlight-color: transparent;
           cursor: grab;
+          background:
+            radial-gradient(ellipse 900px 500px at 50% 42%, rgba(100, 23, 47, 0.045) 0%, transparent 65%),
+            linear-gradient(180deg, #fefdfd 0%, #ffffff 55%, #fdfbfc 100%);
         }
         .slider-3d-wrapper:active { cursor: grabbing; }
 
-        .slider-3d-container { position: relative; width: 100%; height: 460px; transform-style: preserve-3d; display: flex; justify-content: center; align-items: center; }
-        .slider-3d-card {
+        /* Warm ambient aura behind the active card */
+        .slider-3d-wrapper::before {
+          content: "";
           position: absolute;
-          width: clamp(290px, 34vw, 400px);
-          height: 450px;
-          border-radius: 23px;
-          overflow: hidden;
-          background: #fff;
-          cursor: pointer;
-          border: 1px solid #e5dfe1;
-          box-shadow: 0 12px 32px rgba(47, 24, 33, .1);
-          transform-origin: center;
-          transition: transform .7s cubic-bezier(.22,.75,.25,1), box-shadow .3s ease, opacity .5s ease;
-          will-change: transform, opacity;
+          top: 44%;
+          left: 50%;
+          width: 560px;
+          height: 560px;
+          transform: translate(-50%, -50%);
+          background:
+            radial-gradient(circle, rgba(125, 51, 85, 0.14) 0%, rgba(125, 51, 85, 0.05) 38%, transparent 68%);
+          filter: blur(18px);
+          z-index: 0;
+          pointer-events: none;
         }
 
-        .slider-3d-image-wrap img { pointer-events: none; -webkit-user-drag: none; user-select: none; }
+        .slider-3d-container {
+          position: relative;
+          width: 100%;
+          height: 510px;
+          transform-style: preserve-3d;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 1;
+        }
 
-        .slider-3d-card.active { transform: translateX(0) translateZ(0) scale(1); z-index: 10; opacity: 1; box-shadow: 0 24px 60px rgba(47, 24, 33, .2); }
-        .slider-3d-card.prev { transform: translateX(-270px) translateZ(-110px) rotateY(20deg) scale(.88); z-index: 5; opacity: .96; }
-        .slider-3d-card.next { transform: translateX(270px) translateZ(-110px) rotateY(-20deg) scale(.88); z-index: 5; opacity: .96; }
-        .slider-3d-card.far-prev { transform: translateX(-500px) translateZ(-220px) rotateY(30deg) scale(.74); z-index: 1; opacity: .8; }
-        .slider-3d-card.far-next { transform: translateX(500px) translateZ(-220px) rotateY(-30deg) scale(.74); z-index: 1; opacity: .8; }
+        /* ---------------- Card ---------------- */
+        .slider-3d-card {
+          position: absolute;
+          width: clamp(300px, 32vw, 380px);
+          height: 490px;
+          border-radius: 26px;
+          overflow: hidden;
+          background: #ffffff;
+          cursor: pointer;
+          border: 1px solid rgba(229, 223, 225, 0.75);
+          box-shadow:
+            0 24px 55px -12px rgba(47, 24, 33, 0.16),
+            0 8px 22px -8px rgba(47, 24, 33, 0.08);
+          transform-origin: center;
+          transition:
+            transform 1s cubic-bezier(0.19, 1, 0.22, 1),
+            box-shadow 0.55s ease,
+            opacity 0.75s ease,
+            filter 0.75s ease,
+            border-color 0.55s ease;
+          will-change: transform, opacity, filter;
+          backface-visibility: hidden;
+        }
 
-        .slider-3d-image-wrap { height: 62%; width: 100%; position: relative; overflow: hidden; background: #f8f7f7; }
-        .slider-3d-image-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
-        .slider-3d-card.active:hover .slider-3d-image-wrap img { transform: scale(1.035); }
-        .slider-no-image { display: grid; width: 100%; height: 100%; place-items: center; font-size: 72px; }
-        .slider-product-badge { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: #64172f; color: #fff; box-shadow: 0 6px 18px rgba(84,17,38,.2); font-size: 11px; font-weight: 850; letter-spacing: .02em; }
+        /* Active centerpiece — flat, crisp, glowing */
+        .slider-3d-card.active {
+          transform: translateX(0) translateZ(0) scale(1);
+          z-index: 10;
+          opacity: 1;
+          filter: none;
+          border-color: rgba(100, 23, 47, 0.14);
+          box-shadow:
+            0 36px 75px -18px rgba(63, 13, 32, 0.28),
+            0 16px 40px -12px rgba(63, 13, 32, 0.16),
+            0 0 0 1px rgba(255, 255, 255, 0.55) inset;
+        }
+        .slider-3d-card.active:hover {
+          transform: translateX(0) translateZ(0) scale(1.012);
+          box-shadow:
+            0 44px 85px -18px rgba(63, 13, 32, 0.34),
+            0 20px 48px -14px rgba(63, 13, 32, 0.2),
+            0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+        }
 
-        .slider-3d-info { display: flex; height: 38%; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 12px 18px 14px; text-align: center; background: #fff; }
-        .slider-3d-info h4 { max-width: 100%; margin: 0; color: #281c21; font-size: clamp(16px, 1.5vw, 21px); font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .slider-3d-info p { margin: 2px 0 0; color: #64172f; font-size: 22px; font-weight: 950; }
-        .slider-rating { display: flex; align-items: center; justify-content: center; gap: 8px; color: #64172f; line-height: 1; }
-        .slider-stars { display: inline-flex; gap: 1px; }
-        .slider-stars i { color: #d5cdd1; font-size: 15px; font-style: normal; }
-        .slider-stars i.filled { color: #64172f; }
-        .slider-rating small { color: #6e626a; font-size: 11px; }
-        .slider-actions { display: flex; width: min(100%, 330px); margin-top: 7px; }
-        .slider-3d-card:not(.active) .slider-actions { visibility: hidden; height: 0; margin: 0; }
-        .slider-add-to-cart { flex: 1; min-height: 48px; padding: 0 16px; border: 1px solid #64172f; border-radius: 999px; background: #64172f; color: #fff; font: inherit; font-size: 14px; font-weight: 850; cursor: pointer; transition: background .2s ease, transform .2s ease, box-shadow .2s ease; -webkit-tap-highlight-color: transparent; }
-        .slider-add-to-cart:hover:not(:disabled) { transform: translateY(-2px); background: #3f0d20; box-shadow: 0 8px 20px rgba(84,17,38,.2); }
-        .slider-add-to-cart:active:not(:disabled) { transform: translateY(0) scale(.98); }
-        .slider-add-to-cart:disabled { border-color: #d9d2d5; background: #f1eff0; color: #81777b; cursor: not-allowed; }
-        .slider-3d-dots { display: flex; gap: 9px; margin-top: 16px; z-index: 20; }
+        /* Side cards — soft bokeh out-of-focus */
+        .slider-3d-card.prev {
+          transform: translateX(-290px) translateZ(-160px) scale(0.7);
+          z-index: 5;
+          opacity: 0.78;
+          filter: blur(1.8px) saturate(0.85) brightness(0.94);
+          box-shadow:
+            0 18px 40px -14px rgba(47, 24, 33, 0.22),
+            0 6px 16px -8px rgba(47, 24, 33, 0.1);
+        }
+        .slider-3d-card.next {
+          transform: translateX(290px) translateZ(-160px) scale(0.7);
+          z-index: 5;
+          opacity: 0.78;
+          filter: blur(1.8px) saturate(0.85) brightness(0.94);
+          box-shadow:
+            0 18px 40px -14px rgba(47, 24, 33, 0.22),
+            0 6px 16px -8px rgba(47, 24, 33, 0.1);
+        }
 
+        /* Far cards — ghostly distant hints */
+        .slider-3d-card.far-prev {
+          transform: translateX(-490px) translateZ(-320px) scale(0.46);
+          z-index: 1;
+          opacity: 0.32;
+          filter: blur(4px) saturate(0.55) brightness(0.9);
+          pointer-events: none;
+        }
+        .slider-3d-card.far-next {
+          transform: translateX(490px) translateZ(-320px) scale(0.46);
+          z-index: 1;
+          opacity: 0.32;
+          filter: blur(4px) saturate(0.55) brightness(0.9);
+          pointer-events: none;
+        }
+
+        /* ---------------- Image ---------------- */
+        .slider-3d-image-wrap {
+          height: 60%;
+          width: 100%;
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(145deg, #faf7f8 0%, #f2ecee 100%);
+        }
+        .slider-3d-image-wrap img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          transition: transform 0.7s cubic-bezier(0.19, 1, 0.22, 1);
+          pointer-events: none;
+          -webkit-user-drag: none;
+          user-select: none;
+        }
+        .slider-3d-card.active:hover .slider-3d-image-wrap img {
+          transform: scale(1.04);
+        }
+        .slider-no-image {
+          display: grid;
+          width: 100%;
+          height: 100%;
+          place-items: center;
+          font-size: 72px;
+          opacity: 0.6;
+        }
+
+        /* Subtle diagonal light sheen on active image */
+        .slider-image-sheen {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(120deg,
+            transparent 30%,
+            rgba(255, 255, 255, 0.18) 45%,
+            rgba(255, 255, 255, 0.05) 55%,
+            transparent 70%);
+          opacity: 0;
+          transition: opacity 0.5s ease;
+          pointer-events: none;
+        }
+        .slider-3d-card.active:hover .slider-image-sheen {
+          opacity: 1;
+        }
+
+        /* Glassmorphic badge */
+        .slider-product-badge {
+          position: absolute;
+          top: 16px;
+          left: 16px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 13px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.92);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          color: #64172f;
+          border: 1px solid rgba(100, 23, 47, 0.16);
+          box-shadow:
+            0 4px 14px rgba(84, 17, 38, 0.14),
+            0 1px 3px rgba(84, 17, 38, 0.06);
+          font-size: 10px;
+          font-weight: 850;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+
+        /* ---------------- Info ---------------- */
+        .slider-3d-info {
+          display: flex;
+          height: 40%;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          padding: 14px 20px 18px;
+          text-align: center;
+          background: linear-gradient(180deg, #ffffff 0%, #fcfafb 100%);
+          border-top: 1px solid rgba(229, 223, 225, 0.55);
+          position: relative;
+        }
+        .slider-3d-info::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 44px;
+          height: 2px;
+          border-radius: 2px;
+          background: linear-gradient(90deg, transparent, #64172f, transparent);
+          opacity: 0.6;
+        }
+        .slider-3d-info h4 {
+          max-width: 100%;
+          margin: 0;
+          color: #281c21;
+          font-size: clamp(16px, 1.5vw, 20px);
+          font-weight: 850;
+          letter-spacing: -0.2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .slider-3d-info p {
+          margin: 2px 0 0;
+          color: #64172f;
+          font-size: 22px;
+          font-weight: 950;
+          letter-spacing: -0.4px;
+        }
+        .slider-rating {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          color: #64172f;
+          line-height: 1;
+        }
+        .slider-stars { display: inline-flex; gap: 1.5px; }
+        .slider-stars i { color: #e2d6dc; font-size: 14px; font-style: normal; transition: color 0.3s ease; }
+        .slider-stars i.filled { color: #a03860; }
+        .slider-rating small { color: #7a6f75; font-size: 11px; letter-spacing: 0.01em; }
+
+        .slider-actions {
+          display: flex;
+          width: min(100%, 320px);
+          margin-top: 8px;
+        }
+        .slider-3d-card:not(.active) .slider-actions {
+          visibility: hidden;
+          height: 0;
+          margin: 0;
+        }
+        .slider-add-to-cart {
+          flex: 1;
+          min-height: 46px;
+          padding: 0 16px;
+          border: 1px solid #64172f;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #64172f 0%, #4a0f23 100%);
+          color: #fff;
+          font: inherit;
+          font-size: 13.5px;
+          font-weight: 850;
+          letter-spacing: 0.01em;
+          cursor: pointer;
+          transition:
+            background 0.25s ease,
+            transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+            box-shadow 0.25s ease;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .slider-add-to-cart:hover:not(:disabled) {
+          transform: translateY(-2px);
+          background: linear-gradient(135deg, #7a1c3a 0%, #5a1229 100%);
+          box-shadow: 0 10px 24px -6px rgba(84, 17, 38, 0.35);
+        }
+        .slider-add-to-cart:active:not(:disabled) {
+          transform: translateY(0) scale(0.98);
+        }
+        .slider-add-to-cart:disabled {
+          border-color: #e2dadd;
+          background: #f4f1f2;
+          color: #a69aa0;
+          cursor: not-allowed;
+        }
+
+        /* ---------------- Dots — glassmorphic pill ---------------- */
+        .slider-3d-dots {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 22px;
+          z-index: 20;
+          padding: 8px 16px;
+          background: rgba(255, 255, 255, 0.72);
+          backdrop-filter: blur(16px) saturate(1.2);
+          -webkit-backdrop-filter: blur(16px) saturate(1.2);
+          border-radius: 999px;
+          border: 1px solid rgba(229, 223, 225, 0.75);
+          box-shadow:
+            0 6px 20px rgba(47, 24, 33, 0.07),
+            0 1px 4px rgba(47, 24, 33, 0.04);
+        }
+        .slider-3d-dots button { outline: none; }
+        .slider-3d-dots button:focus-visible {
+          outline: 2px solid #64172f;
+          outline-offset: 3px;
+        }
+
+        /* ---------------- Responsive: Tablet ---------------- */
         @media (max-width: 900px) {
-          .slider-3d-wrapper { height: 500px; }
-          .slider-3d-container { height: 430px; }
-          .slider-3d-card { width: min(340px, 50vw); height: 420px; }
-          .slider-3d-card.prev { transform: translateX(-215px) translateZ(-100px) rotateY(18deg) scale(.82); }
-          .slider-3d-card.next { transform: translateX(215px) translateZ(-100px) rotateY(-18deg) scale(.82); }
-          .slider-3d-card.far-prev { transform: translateX(-375px) translateZ(-180px) rotateY(26deg) scale(.68); }
-          .slider-3d-card.far-next { transform: translateX(375px) translateZ(-180px) rotateY(-26deg) scale(.68); }
-          .slider-3d-info { padding: 12px 14px; }
-          .slider-3d-info p { font-size: 19px; }
+          .slider-3d-wrapper { height: 600px; }
+          .slider-3d-container { height: 480px; }
+          .slider-3d-card { width: min(340px, 50vw); height: 460px; }
+          .slider-3d-card.prev {
+            transform: translateX(-235px) translateZ(-150px) scale(0.68);
+            opacity: 0.75;
+            filter: blur(1.5px) saturate(0.85);
+          }
+          .slider-3d-card.next {
+            transform: translateX(235px) translateZ(-150px) scale(0.68);
+            opacity: 0.75;
+            filter: blur(1.5px) saturate(0.85);
+          }
+          .slider-3d-card.far-prev {
+            transform: translateX(-390px) translateZ(-280px) scale(0.44);
+            opacity: 0.28;
+            filter: blur(3px) saturate(0.55);
+          }
+          .slider-3d-card.far-next {
+            transform: translateX(390px) translateZ(-280px) scale(0.44);
+            opacity: 0.28;
+            filter: blur(3px) saturate(0.55);
+          }
+          .slider-3d-info { padding: 12px 16px 14px; }
+          .slider-3d-info p { font-size: 20px; }
           .slider-stars i { font-size: 13px; }
           .slider-rating small { font-size: 10px; }
         }
 
         /* ============================================================
-           📱 MOBILE 3D SLIDER — 3 cards only
-           মাঝখানে ১টি active + দুই পাশে ১টি করে prev/next
-           far-prev / far-next hide করা হয়েছে যাতে clean look আসে
+           📱 MOBILE — clean 3-card cinematic layout
+           Active centerpiece + blurred bokeh left/right, no far cards
            ============================================================ */
         @media (max-width: 600px) {
           .homepage-featured-slider {
@@ -450,62 +738,58 @@ export default function HomePage() {
           .slider-3d-wrapper {
             display: flex !important;
             width: 100%;
-            height: 455px;
-            min-height: 455px;
+            height: 540px;
+            min-height: 540px;
             margin: 0 auto;
             overflow: hidden;
             visibility: visible !important;
             opacity: 1 !important;
-            perspective: 1100px;
-            perspective-origin: center center;
+            perspective: 1400px;
+          }
+          .slider-3d-wrapper::before {
+            width: 420px;
+            height: 420px;
           }
           .slider-3d-container {
             display: flex !important;
             position: relative;
             width: 100%;
-            height: 385px;
+            height: 440px;
             visibility: visible !important;
-            transform-style: preserve-3d;
           }
           .slider-3d-card {
-            width: min(250px, calc(100vw - 110px));
-            height: 385px;
-            border-radius: 20px;
-            border-color: #ece5e8;
-            box-shadow: 0 14px 34px rgba(47, 24, 33, .12);
+            width: min(280px, calc(100vw - 90px));
+            height: 440px;
+            border-radius: 22px;
           }
-
-          /* Center active card — flat, full size, fully opaque */
           .slider-3d-card.active {
             display: block !important;
             visibility: visible !important;
             opacity: 1 !important;
-            transform: translateX(0) translateZ(0) rotateY(0deg) scale(1) !important;
+            transform: translateX(0) scale(1) !important;
             z-index: 10;
-            box-shadow: 0 22px 50px rgba(47, 24, 33, .22);
+            box-shadow:
+              0 26px 55px -14px rgba(63, 13, 32, 0.28),
+              0 10px 26px -10px rgba(63, 13, 32, 0.15);
           }
-
-          /* Left side card — tilted, smaller, slightly behind */
           .slider-3d-card.prev {
             display: block !important;
             visibility: visible !important;
-            opacity: .95 !important;
-            transform: translateX(-175px) translateZ(-110px) rotateY(24deg) scale(.78) !important;
+            opacity: 0.82 !important;
+            transform: translateX(-170px) translateZ(-140px) scale(0.7) !important;
+            filter: blur(1.4px) saturate(0.85) brightness(0.94);
             z-index: 5;
             pointer-events: auto !important;
           }
-
-          /* Right side card — mirror of left */
           .slider-3d-card.next {
             display: block !important;
             visibility: visible !important;
-            opacity: .95 !important;
-            transform: translateX(175px) translateZ(-110px) rotateY(-24deg) scale(.78) !important;
+            opacity: 0.82 !important;
+            transform: translateX(170px) translateZ(-140px) scale(0.7) !important;
+            filter: blur(1.4px) saturate(0.85) brightness(0.94);
             z-index: 5;
             pointer-events: auto !important;
           }
-
-          /* ✅ Mobile-only: hide far cards (5 → 3 visible cards) */
           .slider-3d-card.far-prev,
           .slider-3d-card.far-next {
             display: none !important;
@@ -516,24 +800,25 @@ export default function HomePage() {
 
           .slider-3d-image-wrap { height: 58%; }
           .slider-3d-info { height: 42%; gap: 4px; padding: 10px 14px 12px; }
-          .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }
+          .slider-3d-info::before { width: 36px; }
+          .slider-product-badge { top: 12px; left: 12px; padding: 7px 11px; font-size: 9px; }
           .slider-3d-info h4 { font-size: 15.5px; }
           .slider-3d-info p { font-size: 19px; }
           .slider-actions { width: min(100%, 260px); margin-top: 6px; }
           .slider-add-to-cart { min-height: 42px; padding: 0 12px; font-size: 12px; }
-          .slider-3d-dots { margin-top: 12px; justify-content: center; }
+          .slider-3d-dots { margin-top: 14px; padding: 7px 14px; gap: 7px; }
         }
 
-        /* 📱 Extra small phones (< 380px) — tighter spacing */
+        /* 📱 Extra small phones */
         @media (max-width: 380px) {
-          .slider-3d-wrapper { height: 430px; min-height: 430px; perspective: 950px; }
-          .slider-3d-container { height: 360px; }
-          .slider-3d-card { width: min(220px, calc(100vw - 100px)); height: 360px; }
+          .slider-3d-wrapper { height: 510px; min-height: 510px; perspective: 1200px; }
+          .slider-3d-container { height: 410px; }
+          .slider-3d-card { width: min(250px, calc(100vw - 80px)); height: 410px; }
           .slider-3d-card.prev {
-            transform: translateX(-150px) translateZ(-100px) rotateY(24deg) scale(.76) !important;
+            transform: translateX(-150px) translateZ(-120px) scale(0.68) !important;
           }
           .slider-3d-card.next {
-            transform: translateX(150px) translateZ(-100px) rotateY(-24deg) scale(.76) !important;
+            transform: translateX(150px) translateZ(-120px) scale(0.68) !important;
           }
         }
       `}</style>
