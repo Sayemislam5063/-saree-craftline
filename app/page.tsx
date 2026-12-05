@@ -37,7 +37,6 @@ export default function HomePage() {
   const [hovered, setHovered] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
-  // ✨ ড্র্যাগ (স্লাইড) করার জন্য স্টেট
   const [isDragging, setIsDragging] = useState(false);
   const dragStartXRef = useRef(0);
   const hasDraggedRef = useRef(false);
@@ -123,14 +122,12 @@ export default function HomePage() {
 
   const topProductsFor3D = products.filter((product) => product.showOnHomeSlider).slice(0, 5);
 
-  // ✨ current3DIndex out-of-bounds হলে reset (safety guard)
   useEffect(() => {
     if (topProductsFor3D.length > 0 && current3DIndex >= topProductsFor3D.length) {
       setCurrent3DIndex(0);
     }
   }, [topProductsFor3D.length, current3DIndex]);
 
-  // All automatic sliders use the same shared 6-second clock.
   useEffect(() => {
     if (topProductsFor3D.length <= 1) return;
     return subscribeToSynchronizedSliderTicks(() => {
@@ -138,7 +135,6 @@ export default function HomePage() {
     });
   }, [topProductsFor3D.length]);
 
-  // ✨ পয়েন্টার ড্র্যাগ ইভেন্ট
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
@@ -171,13 +167,11 @@ export default function HomePage() {
     }
   };
 
-  // ✨ pointercancel এ swipe apply করবে না, শুধু state reset করবে (bug fix)
   const handlePointerCancel = () => {
     if (!isDragging) return;
     setIsDragging(false);
   };
 
-  // ✨ ড্র্যাগ করার পর ভুল ক্লিক আটকানোর জন্য
   const handleClickCapture = (e: React.MouseEvent) => {
     if (hasDraggedRef.current) {
       e.preventDefault();
@@ -441,8 +435,11 @@ export default function HomePage() {
           .slider-rating small { font-size: 10px; }
         }
 
-        /* ✅ MOBILE 3D SLIDER — PC-র মতোই flexbox centering + pure 3D transform
-           (আগের left:50%/top:50% + translate(-50%,-50%) সরিয়ে দেওয়া হয়েছে) */
+        /* ============================================================
+           📱 MOBILE 3D SLIDER — 3 cards only
+           মাঝখানে ১টি active + দুই পাশে ১টি করে prev/next
+           far-prev / far-next hide করা হয়েছে যাতে clean look আসে
+           ============================================================ */
         @media (max-width: 600px) {
           .homepage-featured-slider {
             display: block !important;
@@ -453,72 +450,91 @@ export default function HomePage() {
           .slider-3d-wrapper {
             display: flex !important;
             width: 100%;
-            height: 450px;
-            min-height: 450px;
+            height: 455px;
+            min-height: 455px;
             margin: 0 auto;
             overflow: hidden;
             visibility: visible !important;
             opacity: 1 !important;
-            perspective: 1200px;
+            perspective: 1100px;
+            perspective-origin: center center;
           }
           .slider-3d-container {
             display: flex !important;
             position: relative;
             width: 100%;
-            height: 380px;
+            height: 385px;
             visibility: visible !important;
+            transform-style: preserve-3d;
           }
           .slider-3d-card {
-            width: min(270px, calc(100vw - 80px));
-            height: 380px;
+            width: min(250px, calc(100vw - 110px));
+            height: 385px;
+            border-radius: 20px;
+            border-color: #ece5e8;
+            box-shadow: 0 14px 34px rgba(47, 24, 33, .12);
           }
+
+          /* Center active card — flat, full size, fully opaque */
           .slider-3d-card.active {
             display: block !important;
             visibility: visible !important;
             opacity: 1 !important;
-            transform: translateX(0) translateZ(0) scale(1) !important;
+            transform: translateX(0) translateZ(0) rotateY(0deg) scale(1) !important;
             z-index: 10;
+            box-shadow: 0 22px 50px rgba(47, 24, 33, .22);
           }
+
+          /* Left side card — tilted, smaller, slightly behind */
           .slider-3d-card.prev {
             display: block !important;
             visibility: visible !important;
-            opacity: .92 !important;
-            transform: translateX(-145px) translateZ(-100px) rotateY(18deg) scale(.82) !important;
+            opacity: .95 !important;
+            transform: translateX(-175px) translateZ(-110px) rotateY(24deg) scale(.78) !important;
             z-index: 5;
             pointer-events: auto !important;
           }
+
+          /* Right side card — mirror of left */
           .slider-3d-card.next {
             display: block !important;
             visibility: visible !important;
-            opacity: .92 !important;
-            transform: translateX(145px) translateZ(-100px) rotateY(-18deg) scale(.82) !important;
+            opacity: .95 !important;
+            transform: translateX(175px) translateZ(-110px) rotateY(-24deg) scale(.78) !important;
             z-index: 5;
             pointer-events: auto !important;
           }
-          .slider-3d-card.far-prev {
-            display: block !important;
-            visibility: visible !important;
-            opacity: .55 !important;
-            transform: translateX(-220px) translateZ(-200px) rotateY(26deg) scale(.68) !important;
-            z-index: 1;
-            pointer-events: auto !important;
-          }
+
+          /* ✅ Mobile-only: hide far cards (5 → 3 visible cards) */
+          .slider-3d-card.far-prev,
           .slider-3d-card.far-next {
-            display: block !important;
-            visibility: visible !important;
-            opacity: .55 !important;
-            transform: translateX(220px) translateZ(-200px) rotateY(-26deg) scale(.68) !important;
-            z-index: 1;
-            pointer-events: auto !important;
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
           }
-          .slider-3d-image-wrap { height: 57%; }
-          .slider-3d-info { height: 43%; gap: 3px; padding: 10px 14px 12px; }
+
+          .slider-3d-image-wrap { height: 58%; }
+          .slider-3d-info { height: 42%; gap: 4px; padding: 10px 14px 12px; }
           .slider-product-badge { top: 12px; left: 12px; padding: 7px 10px; font-size: 9px; }
-          .slider-3d-info h4 { font-size: 16px; }
+          .slider-3d-info h4 { font-size: 15.5px; }
           .slider-3d-info p { font-size: 19px; }
-          .slider-actions { width: min(100%, 280px); margin-top: 5px; }
-          .slider-add-to-cart { min-height: 42px; padding: 0 12px; font-size: 12.5px; }
-          .slider-3d-dots { margin-top: 10px; justify-content: center; }
+          .slider-actions { width: min(100%, 260px); margin-top: 6px; }
+          .slider-add-to-cart { min-height: 42px; padding: 0 12px; font-size: 12px; }
+          .slider-3d-dots { margin-top: 12px; justify-content: center; }
+        }
+
+        /* 📱 Extra small phones (< 380px) — tighter spacing */
+        @media (max-width: 380px) {
+          .slider-3d-wrapper { height: 430px; min-height: 430px; perspective: 950px; }
+          .slider-3d-container { height: 360px; }
+          .slider-3d-card { width: min(220px, calc(100vw - 100px)); height: 360px; }
+          .slider-3d-card.prev {
+            transform: translateX(-150px) translateZ(-100px) rotateY(24deg) scale(.76) !important;
+          }
+          .slider-3d-card.next {
+            transform: translateX(150px) translateZ(-100px) rotateY(-24deg) scale(.76) !important;
+          }
         }
       `}</style>
     </main>
