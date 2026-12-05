@@ -8,37 +8,6 @@ import CartDrawer from "../cart/cart-drawer";
 import { supabase } from "../../lib/supabase/supabase-client";
 import { getOptimizedCloudinaryUrl } from "../../lib/cloudinary/url";
 
-const PROMO_MESSAGES = [
-  {
-    eyebrow: "অগ্রিম ছাড়া কেনাকাটা",
-    title: "এক টাকাও অগ্রিম লাগবে না",
-    description: "সম্পূর্ণ Cash on Delivery • পণ্য হাতে পেয়ে টাকা দিন",
-    icon: "৳",
-  },
-  {
-    eyebrow: "HOTLINE & WHATSAPP",
-    title: "সাহায্য লাগলে কথা বলুন",
-    description: "01904872658 নম্বরে কল অথবা WhatsApp করুন",
-    icon: "☎",
-  },
-  {
-    eyebrow: "আমাদের অঙ্গীকার",
-    title: "সঠিক পণ্য, ন্যায্য দাম",
-    description: "বিশ্বাস ও যত্নের সঙ্গে শাড়ি কেনাকাটা",
-    icon: "✓",
-  },
-  {
-    eyebrow: "SAREE CRAFTLINE",
-    title: "নিশ্চিন্তে পছন্দের শাড়ি বেছে নিন",
-    description: "আপনার কেনাকাটায় স্বচ্ছতা ও আন্তরিকতা",
-    icon: "♡",
-  },
-] as const;
-
-const HOTLINE_NUMBER = "01904872658";
-const HOTLINE_TEL = "+8801904872658";
-const WHATSAPP_URL = "https://wa.me/8801904872658";
-
 const iconBoxStyle: React.CSSProperties = {
   position: "relative",
   width: "44px",
@@ -74,8 +43,6 @@ export default function Header() {
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
   const lastScrollY = useRef(0);
   const [hovered, setHovered] = useState<null | "track" | "cart" | "logo">(null);
-  const [promoIndex, setPromoIndex] = useState(0);
-  const activePromo = PROMO_MESSAGES[promoIndex];
 
   /* ============ 🔍 SEARCH + 📂 CATEGORY STATE ============ */
   const [categories, setCategories] = useState<CategoryRow[]>([]);
@@ -86,14 +53,6 @@ export default function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const searchTimeoutRef = useRef<number | null>(null);
-
-  /* Promo rotation */
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setPromoIndex((current) => (current + 1) % PROMO_MESSAGES.length);
-    }, 3800);
-    return () => window.clearInterval(intervalId);
-  }, []);
 
   /* Header hide on scroll */
   useEffect(() => {
@@ -396,51 +355,43 @@ export default function Header() {
             </button>
           </div>
 
-          {/* ============ TRUST PANEL (second row) ============ */}
-          <section className="trust-panel" aria-label="কেনাকাটার সুবিধা">
-            <div className="trust-message">
-              <span className="trust-icon" aria-hidden="true">{activePromo.icon}</span>
-              <div className="trust-copy" key={promoIndex} aria-live="polite" aria-atomic="true">
-                <span className="trust-eyebrow">{activePromo.eyebrow}</span>
-                <strong className="trust-title">{activePromo.title}</strong>
-                <p className="trust-description">{activePromo.description}</p>
-              </div>
-            </div>
-
-            <div className="trust-contact" aria-label="যোগাযোগ">
-              <a className="trust-contact-link hotline-link" href={`tel:${HOTLINE_TEL}`} aria-label={`হটলাইন ${HOTLINE_NUMBER}`}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6.6 3.8 9 3.2l2 4.7-1.8 1.5a15 15 0 0 0 5.4 5.4l1.5-1.8 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.8 15.8 0 0 1 4.9 5.8a2 2 0 0 1 1.7-2Z" />
-                </svg>
-                <span><small>হটলাইন</small><strong>{HOTLINE_NUMBER}</strong></span>
-              </a>
-              <a className="trust-contact-link whatsapp-link" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-এ যোগাযোগ করুন">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M20 11.7a8 8 0 0 1-11.8 7L4 20l1.3-4.1A8 8 0 1 1 20 11.7Z" />
-                  <path d="M9 8.5c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.3-.1.5.5.9 1.2 1.5 2.1 2 .2.1.4.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5 0 .4-.2 1.1-.7 1.4-.5.4-1.1.6-1.8.5-1-.1-2.2-.6-3.5-1.7-1.1-.9-1.8-2-2-2.8-.3-.9 0-1.8.4-2.3Z" />
-                </svg>
-                <span><small>WhatsApp</small><strong>মেসেজ দিন</strong></span>
-              </a>
-            </div>
-          </section>
         </div>
       </header>
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
 
       <style jsx>{`
-        .header { position: sticky; top: 0; z-index: 50; width: 100%; background: rgba(248, 243, 235, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(93, 67, 77, 0.08); box-shadow: 0 4px 20px rgba(83, 53, 66, 0.04); transform: translateY(0); opacity: 1; transition: transform .24s ease, opacity .2s ease; }
-        .header.is-hidden { transform: translateY(-105%); opacity: 0; pointer-events: none; }
-        .container { width: min(1240px, calc(100% - 32px)); margin: 0 auto; }
+        .header { 
+          position: sticky; 
+          top: 0; 
+          z-index: 50; 
+          width: 100%; 
+          background: rgba(248, 243, 235, 0.94); 
+          backdrop-filter: blur(14px); 
+          -webkit-backdrop-filter: blur(14px); 
+          border-bottom: 1px solid rgba(93, 67, 77, 0.08); 
+          box-shadow: 0 4px 20px rgba(83, 53, 66, 0.04); 
+          transform: translateY(0); 
+          opacity: 1; 
+          transition: transform .24s ease, opacity .2s ease; 
+        }
+        .header.is-hidden { 
+          transform: translateY(-105%); 
+          opacity: 0; 
+          pointer-events: none; 
+        }
+        .container { 
+          width: min(1240px, calc(100% - 32px)); 
+          margin: 0 auto; 
+        }
 
-        /* Two-row flex: [Logo | Search | Actions] then [Trust Panel] */
+        /* Single row flex: [Logo | Search | Actions] */
         .header-inner {
+          min-height: 84px;
           display: flex;
           align-items: center;
-          flex-wrap: wrap;
-          gap: 12px;
-          padding: 10px 0;
-          row-gap: 10px;
+          justify-content: space-between;
+          gap: 16px;
         }
 
         /* ============ 🔍 SEARCH WRAP ============ */
@@ -448,7 +399,8 @@ export default function Header() {
           position: relative;
           flex: 1 1 320px;
           min-width: 0;
-          order: 0;
+          max-width: 760px;
+          margin: 0 auto;
         }
         .search-box {
           display: flex;
@@ -620,82 +572,7 @@ export default function Header() {
           align-items: center;
           gap: 8px;
           flex: 0 0 auto;
-          order: 0;
         }
-
-        /* ============ MATTE TRUST PANEL (full row) ============ */
-        .trust-panel {
-          position: relative;
-          isolation: isolate;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex: 1 0 100%;
-          order: 100;
-          min-width: 0;
-          width: 100%;
-          min-height: 62px;
-          margin: 0;
-          padding: 9px 12px 9px 14px;
-          overflow: hidden;
-          border: 1px solid rgba(151, 116, 83, 0.24);
-          border-radius: 16px;
-          background: linear-gradient(135deg, rgba(255, 252, 246, 0.98), rgba(238, 226, 209, 0.94));
-          box-shadow: 0 7px 22px rgba(86, 59, 43, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-        }
-        .trust-panel::before {
-          content: "";
-          position: absolute;
-          z-index: -1;
-          top: -48px;
-          right: 16%;
-          width: 180px;
-          height: 150px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(194, 159, 125, 0.16), transparent 72%);
-          pointer-events: none;
-        }
-        .trust-message { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
-        .trust-icon {
-          display: grid;
-          place-items: center;
-          flex: 0 0 39px;
-          width: 39px;
-          height: 39px;
-          border-radius: 13px;
-          color: #fffaf3;
-          background: linear-gradient(145deg, #7c3545, #4d1c2d);
-          box-shadow: 0 5px 12px rgba(91, 37, 52, 0.2);
-          font-size: 20px;
-          font-weight: 900;
-        }
-        .trust-copy { display: flex; flex-direction: column; min-width: 0; animation: trustMessageIn 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
-        .trust-eyebrow { margin-bottom: 3px; color: #98765d; font-size: 9px; font-weight: 900; letter-spacing: 0.9px; line-height: 1.1; }
-        .trust-title { display: block; overflow: hidden; color: #482332; font-size: 14px; font-weight: 900; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-        .trust-description { margin: 3px 0 0; overflow: hidden; color: #76675d; font-size: 10px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-        .trust-contact { display: flex; align-items: center; flex: 0 0 auto; gap: 7px; }
-        .trust-contact-link {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          min-height: 42px;
-          padding: 6px 9px;
-          border: 1px solid rgba(125, 89, 66, 0.16);
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.68);
-          color: #5b2938;
-          text-decoration: none;
-          transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-        }
-        .trust-contact-link:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 5px 12px rgba(86, 59, 43, 0.1); }
-        .trust-contact-link svg { width: 17px; height: 17px; flex: 0 0 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-        .trust-contact-link span { display: flex; flex-direction: column; gap: 2px; line-height: 1.05; white-space: nowrap; }
-        .trust-contact-link small { color: #947b6c; font-size: 8px; font-weight: 800; }
-        .trust-contact-link strong { color: #4b2634; font-size: 10px; font-weight: 900; }
-        .whatsapp-link { border-color: rgba(73, 131, 86, 0.22); color: #39724a; }
-        .whatsapp-link strong { color: #326b43; }
-        @keyframes trustMessageIn { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 
         /* ============ ICON BUTTONS ============ */
         .icon-btn { transition: all 0.3s ease; }
@@ -716,38 +593,24 @@ export default function Header() {
         /* ============ RESPONSIVE ============ */
         @media (max-width: 1100px) {
           .search-wrap { flex-basis: 260px; }
-          .trust-panel { gap: 8px; padding-left: 10px; }
-          .trust-contact { gap: 5px; }
-          .trust-contact-link { padding: 6px 7px; }
         }
         @media (max-width: 920px) {
-          /* Mobile order: Logo(0) | Actions(2) | Search(3, full-width) | Trust(4, full-width) */
-          .actions-wrap { order: 2; }
-          .search-wrap { order: 3; flex: 1 0 100%; }
-          .trust-panel { order: 4; }
+          .header-inner { flex-wrap: wrap; padding: 11px 0; min-height: auto; row-gap: 10px; }
+          .search-wrap { order: 3; flex: 1 0 100%; margin: 0; max-width: none; }
+          .actions-wrap { order: 2; margin-left: auto; }
         }
         @media (max-width: 600px) {
           .container { width: calc(100% - 20px); }
-          .header-inner { gap: 8px; row-gap: 9px; padding: 9px 0; }
+          .header-inner { min-height: 60px; gap: 6px; row-gap: 9px; }
           .search-box { height: 42px; border-radius: 12px; }
           .category-select { max-width: 105px; padding: 0 24px 0 10px; font-size: 11px; background-position: right 8px center; }
           .search-input { font-size: 12.5px; padding: 0 10px; }
           .search-btn { padding: 0 12px; }
           .search-results { max-height: 360px; }
-          .trust-panel { min-height: 0; flex-direction: column; align-items: stretch; gap: 8px; padding: 9px; border-radius: 15px; }
-          .trust-message { gap: 9px; }
-          .trust-icon { flex-basis: 34px; width: 34px; height: 34px; border-radius: 11px; font-size: 18px; }
-          .trust-eyebrow { font-size: 8px; margin-bottom: 2px; }
-          .trust-title { font-size: 13px; }
-          .trust-description { font-size: 9px; white-space: normal; }
-          .trust-contact { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 7px; }
-          .trust-contact-link { justify-content: center; min-height: 38px; padding: 5px 7px; }
-          .trust-contact-link svg { width: 15px; height: 15px; flex-basis: 15px; }
-          .trust-contact-link strong { font-size: 9px; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .trust-copy, .animated-btn, .cart-count, .search-results { animation: none !important; }
-          .trust-contact-link, .header, .search-box { transition: none !important; }
+          .animated-btn, .cart-count, .search-results { animation: none !important; }
+          .header, .search-box { transition: none !important; }
         }
       `}</style>
 
