@@ -11,7 +11,6 @@ type ProductGalleryProps = {
 const SWIPE_THRESHOLD = 60;
 
 export default function ProductGallery({ productName, images }: ProductGalleryProps) {
-  // Guard against null / non-string entries
   const safeImages = Array.isArray(images)
     ? images.filter((image) => typeof image === "string" && image.trim())
     : [];
@@ -42,11 +41,20 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
     setSelectedImage((current) => (current + 1) % galleryImages.length);
   }, [galleryImages.length]);
 
-  // Scroll lock + keyboard nav
+  // Scroll lock + scrollbar compensation + keyboard nav
   useEffect(() => {
     if (!isViewerOpen) return;
     const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+
+    // ✅ Reserve scrollbar width to prevent page layout shift (a common source of "flash")
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeViewer();
       else if (event.key === "ArrowRight" && galleryImages.length > 1) showNextImage();
@@ -56,17 +64,18 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
     };
   }, [isViewerOpen, galleryImages.length, closeViewer, showNextImage, showPreviousImage]);
 
   // Mobile swipe
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+  const handleTouchStart = (event: React.TouchEvent) => {
     if (event.touches.length !== 1) return;
     touchStartXRef.current = event.touches[0].clientX;
     touchEndXRef.current = event.touches[0].clientX;
   };
 
-  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+  const handleTouchMove = (event: React.TouchEvent) => {
     if (event.touches.length !== 1) return;
     touchEndXRef.current = event.touches[0].clientX;
   };
@@ -147,10 +156,8 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          <div
-            className="viewer-topbar"
-            onClick={(event) => event.stopPropagation()}
-          >
+          {/* TOP: counter + close */}
+          <div className="viewer-topbar" onClick={(e) => e.stopPropagation()}>
             <span className="viewer-counter">
               {selectedImage + 1} / {safeImages.length}
             </span>
@@ -164,15 +171,13 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
             </button>
           </div>
 
+          {/* SIDE NAV */}
           {safeImages.length > 1 && (
             <>
               <button
                 type="button"
                 className="viewer-nav previous"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  showPreviousImage();
-                }}
+                onClick={(e) => { e.stopPropagation(); showPreviousImage(); }}
                 aria-label="আগের ছবি"
               >
                 ‹
@@ -180,10 +185,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
               <button
                 type="button"
                 className="viewer-nav next"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  showNextImage();
-                }}
+                onClick={(e) => { e.stopPropagation(); showNextImage(); }}
                 aria-label="পরের ছবি"
               >
                 ›
@@ -191,36 +193,42 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
             </>
           )}
 
-          <img
-            key={`viewer-${selectedImage}`}
-            src={getOptimizedCloudinaryUrl(currentImage, 2000)}
-            alt={productName}
-            className="viewer-image"
-            draggable={false}
-            onClick={(event) => event.stopPropagation()}
-          />
+          {/* CENTER: image only — NO box, NO border, NO shadow */}
+          <div
+            className="viewer-image-wrap"
+            onClick={(e) => { if (e.target === e.currentTarget) closeViewer(); }}
+          >
+            <img
+              key={`viewer-${selectedImage}`}
+              src={getOptimizedCloudinaryUrl(currentImage, 2000)}
+              alt={productName}
+              className="viewer-image"
+              draggable={false}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
 
+          {/* BOTTOM: thumbnails */}
           {safeImages.length > 1 && (
-            <div
-              className="viewer-thumbnails"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {safeImages.slice(0, 5).map((image, index) => (
-                <button
-                  key={`viewer-thumb-${index}-${image}`}
-                  type="button"
-                  className={
-                    selectedImage === index
-                      ? "viewer-thumbnail active"
-                      : "viewer-thumbnail"
-                  }
-                  onClick={() => setSelectedImage(index)}
-                  aria-label={`ছবি ${index + 1} দেখুন`}
-                  aria-pressed={selectedImage === index}
-                >
-                  <img src={getOptimizedCloudinaryUrl(image, 180)} alt="" />
-                </button>
-              ))}
+            <div className="viewer-bottom" onClick={(e) => e.stopPropagation()}>
+              <div className="viewer-thumbnails">
+                {safeImages.slice(0, 5).map((image, index) => (
+                  <button
+                    key={`viewer-thumb-${index}-${image}`}
+                    type="button"
+                    className={
+                      selectedImage === index
+                        ? "viewer-thumbnail active"
+                        : "viewer-thumbnail"
+                    }
+                    onClick={() => setSelectedImage(index)}
+                    aria-label={`ছবি ${index + 1} দেখুন`}
+                    aria-pressed={selectedImage === index}
+                  >
+                    <img src={getOptimizedCloudinaryUrl(image, 180)} alt="" />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -336,52 +344,49 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
 
         /* ===============================
            FULLSCREEN VIEWER
+           - Grid: topbar | image | bottom
+           - Image is ALWAYS centered in middle row
+           - No backdrop-filter (fixes white flash)
+           - No border/shadow around image
            =============================== */
         .gallery-viewer {
           position: fixed;
           inset: 0;
           z-index: 10000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 70px 70px 94px;
+
+          display: grid;
+          grid-template-rows: auto 1fr auto;
+          grid-template-columns: 1fr;
+
+          background: rgba(8, 4, 7, .98); /* ✅ solid dark, no blur flash */
+          padding:
+            max(12px, env(safe-area-inset-top))
+            max(12px, env(safe-area-inset-right))
+            max(12px, env(safe-area-inset-bottom))
+            max(12px, env(safe-area-inset-left));
+
           overflow: hidden;
-          background: rgba(16, 8, 13, .95);
-          backdrop-filter: blur(13px);
-          -webkit-backdrop-filter: blur(13px);
-          animation: viewerFade 180ms ease-out;
-          /* No pinch/zoom — only horizontal swipe allowed */
-          touch-action: pan-y;
+          cursor: default;
           user-select: none;
           -webkit-user-select: none;
           -webkit-tap-highlight-color: transparent;
+
+          /* ✅ Fix Chromium GPU compositing white-flash */
+          transform: translateZ(0);
+          isolation: isolate;
+          contain: layout paint;
+          animation: viewerFade 180ms ease-out;
         }
 
-        .viewer-image {
-          display: block;
-          max-width: 100%;
-          max-height: 100%;
-          width: auto;
-          height: auto;
-          object-fit: contain;
-          border-radius: 12px;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
-          -webkit-user-drag: none;
-          pointer-events: auto;
-          animation: viewerImageIn 220ms cubic-bezier(.22, 1, .36, 1);
-        }
-
+        /* --- TOPBAR --- */
         .viewer-topbar {
-          position: absolute;
-          top: max(15px, env(safe-area-inset-top));
-          left: 0;
-          right: 0;
+          position: relative;
           z-index: 4;
           display: flex;
           align-items: center;
-          justify-content: center;
+          justify-content: space-between;
           min-height: 48px;
-          pointer-events: none;
+          padding: 4px 4px 6px;
         }
 
         .viewer-counter {
@@ -397,12 +402,10 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
         }
 
         .viewer-close {
-          position: absolute;
-          top: 0;
-          right: max(18px, env(safe-area-inset-right));
-          z-index: 5;
           width: 46px;
           height: 46px;
+          display: grid;
+          place-items: center;
           border: 1px solid rgba(255, 255, 255, .22);
           border-radius: 50%;
           background: rgba(255, 255, 255, .12);
@@ -410,7 +413,6 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           font-size: 29px;
           line-height: 1;
           cursor: pointer;
-          pointer-events: auto;
           transition: background .2s ease, transform .2s ease;
           -webkit-tap-highlight-color: transparent;
           touch-action: manipulation;
@@ -419,6 +421,7 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
         .viewer-close:hover { background: rgba(255, 255, 255, .22); transform: rotate(90deg); }
         .viewer-close:active { transform: scale(.92); }
 
+        /* --- SIDE NAV (absolute, doesn't affect grid rows) --- */
         .viewer-nav {
           position: absolute;
           z-index: 3;
@@ -435,24 +438,55 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           font-size: 36px;
           line-height: 1;
           cursor: pointer;
-          transition: background .2s ease, transform .2s ease;
+          transition: background .2s ease;
           -webkit-tap-highlight-color: transparent;
           touch-action: manipulation;
           padding: 0 0 6px;
         }
         .viewer-nav:hover { background: rgba(255, 255, 255, .22); }
-        .viewer-nav.previous { left: max(16px, env(safe-area-inset-left)); }
-        .viewer-nav.next { right: max(16px, env(safe-area-inset-right)); }
+        .viewer-nav.previous { left: max(10px, env(safe-area-inset-left)); }
+        .viewer-nav.next { right: max(10px, env(safe-area-inset-right)); }
+
+        /* --- CENTER: image only --- */
+        .viewer-image-wrap {
+          grid-row: 2;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 0;
+          min-width: 0;
+          padding: 4px 0;
+          cursor: zoom-out;
+        }
+
+        .viewer-image {
+          display: block;
+          max-width: 100%;
+          max-height: 100%;
+          width: auto;
+          height: auto;
+          object-fit: contain;
+          /* ✅ NO border-radius, NO box-shadow — just the image */
+          -webkit-user-drag: none;
+          user-select: none;
+          pointer-events: auto;
+          animation: viewerImageIn 200ms cubic-bezier(.22, 1, .36, 1);
+        }
+
+        /* --- BOTTOM: thumbnails --- */
+        .viewer-bottom {
+          grid-row: 3;
+          display: flex;
+          justify-content: center;
+          padding: 6px 4px 4px;
+          z-index: 4;
+        }
 
         .viewer-thumbnails {
-          position: absolute;
-          bottom: max(12px, env(safe-area-inset-bottom));
-          left: 50%;
-          transform: translateX(-50%);
           display: flex;
           justify-content: center;
           gap: 8px;
-          max-width: calc(100vw - 32px);
+          max-width: 100%;
           padding: 5px;
           overflow-x: auto;
           border: 1px solid rgba(255, 255, 255, .13);
@@ -484,12 +518,13 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
         }
         .viewer-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+        /* --- Animations --- */
         @keyframes viewerFade {
           from { opacity: 0; }
           to { opacity: 1; }
         }
         @keyframes viewerImageIn {
-          from { opacity: 0; transform: scale(.97); }
+          from { opacity: 0; transform: scale(.96); }
           to { opacity: 1; transform: scale(1); }
         }
 
@@ -500,32 +535,18 @@ export default function ProductGallery({ productName, images }: ProductGalleryPr
           .main-image { border-radius: 20px; }
           .thumbnail { width: 64px; height: 76px; flex-basis: 64px; }
 
-          .gallery-viewer {
-            padding:
-              max(64px, env(safe-area-inset-top))
-              10px
-              max(92px, env(safe-area-inset-bottom));
-          }
-
-          .viewer-image {
-            max-width: 100%;
-            max-height: calc(100dvh - 178px);
-            max-height: calc(100vh - 178px);
-            border-radius: 10px;
-          }
-
           .viewer-nav {
             width: 40px;
             height: 52px;
             border-radius: 12px;
             font-size: 30px;
           }
-          .viewer-nav.previous { left: 8px; }
-          .viewer-nav.next { right: 8px; }
+          .viewer-nav.previous { left: max(6px, env(safe-area-inset-left)); }
+          .viewer-nav.next { right: max(6px, env(safe-area-inset-right)); }
 
-          .viewer-thumbnails { gap: 6px; max-width: calc(100vw - 20px); }
+          .viewer-close { width: 44px; height: 44px; }
+          .viewer-thumbnails { gap: 6px; }
           .viewer-thumbnail { width: 38px; height: 46px; flex-basis: 38px; }
-          .viewer-close { right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
