@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { Category } from "../types/category";
 import type { Product } from "../types/product";
 import ProductGrid from "./products/product-grid";
-import { subscribeToSynchronizedSliderTicks } from "../lib/slider-clock";
 
 type CategorySectionProps = {
   category: Category;
@@ -69,18 +68,18 @@ export default function CategorySection({
     }
   }, [currentIndex, categoryProducts.length, shouldSlide]);
 
-  // Category product sliders share the same 6-second clock.
+  // Auto-slide
   useEffect(() => {
-    if (!shouldSlide) return;
-
-    return subscribeToSynchronizedSliderTicks(() => {
-      if (isDragging) return;
+    if (!shouldSlide || isDragging) return;
+    const interval = setInterval(() => {
       setIsTransitioning(true);
+      // ✅ FIX #6: guard against overflow
       setCurrentIndex((prev) =>
         prev >= categoryProducts.length ? prev : prev + 1
       );
-    });
-  }, [shouldSlide, isDragging, categoryProducts.length]);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [shouldSlide, currentIndex, isDragging, categoryProducts.length]);
 
   // Infinite loop reset
   useEffect(() => {
@@ -501,19 +500,22 @@ export default function CategorySection({
 
         /* ============ RESPONSIVE ============ */
         @media (max-width: 768px) {
-          .section { padding: 26px 0; }
-          .section-head { padding-left: 12px; margin-bottom: 16px; }
-          .section-head::before { width: 3px; height: 32px; }
-          .section-title { font-size: 22px; }
-          .title-icon { font-size: 15px; }
-          .title-count { font-size: 10px; padding: 2px 7px; }
-          .section-text { font-size: 11.5px; margin-top: 6px; }
-          .connecting-line { min-width: 14px; }
+          .section { padding: 22px 0; }
+          .section-head { padding-left: 10px; margin-bottom: 14px; }
+          .section-head::before { width: 3px; height: 28px; }
+          .section-title { font-size: 20px; }
+          .title-icon { font-size: 14px; }
+          .title-count { font-size: 9.5px; padding: 2px 6px; }
+          .section-text { font-size: 11px; margin-top: 4px; }
+          .connecting-line { min-width: 10px; }
           .connecting-line::before { width: 5px; height: 5px; }
-          .slide-item { padding: 0 6px; }
-
+          
+          /* স্লাইডারকে মোবাইলে সামান্য ছোট এবং সেন্টার করার জন্য প্যাডিং */
+          .slide-item { padding: 0 5px; }
           .slider-nav-btn { display: none !important; }
-          .slider-wrapper { padding: 0; }
+          
+          /* ✅ FIX: Adds breathing space to shrink the overall slider width */
+          .slider-wrapper { padding: 0 12px; } 
         }
       `}</style>
     </section>
